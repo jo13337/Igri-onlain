@@ -27,6 +27,6 @@ var GAMES = [];
 
 /* ----- ТВОИ ИГРЫ НИЖЕ (примеры - замени) ----- */
 g("Phantom_Fists_3D.html", "Фантомные Руки 3Д", "Возможно развивателньые", "", { isNew: false });
-g("jojo-chess.html", "Шахматы ДЖО", "Развевтельные", "", { isNew: false });
+g("jojo-chess.html", "Шахматы ДЖО", "Развевтельные", "", { isNew: true });
 g("night_guard.html", "Война", "Неразвивательные", "", { isNew: false });
 g("odyssey9.html", "Одесса 9", "Возможно развивателньые", "", { isNew: false });
