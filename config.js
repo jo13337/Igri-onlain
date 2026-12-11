@@ -164,14 +164,14 @@ const ADS = {
   "banner-small1": [],
   "banner-small2": [],
   skyscraper:     [ { img: "ads/skyscraper.png", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
-  rectangle1:     [ { img: "ads/rectangle1.jpg", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ],
+  rectangle1:     [ { img: "ads/rectangle1.jpg", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
   rectangle2:     [ ],
-  rectangle3:     [ { img: "ads/rectangle3.png", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ],
+  rectangle3:     [ { img: "ads/rectangle3.png", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
   rectangle4:     [],
-  button1:        [ { img: "ads/button1.jpg", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ],
-  button2:        [ { img: "ads/button2.jpg", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ],
-  button3:        [ { img: "ads/button3.jpg", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ],
-  popup:          [ { img: "ads/popup.jpg", url: "https://www.youtube.com/watch?v=iAm_rsisZEg" } ]
+  button1:        [ { img: "ads/button1.jpg", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
+  button2:        [ { img: "ads/button2.jpg", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
+  button3:        [ { img: "ads/button3.jpg", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ],
+  popup:          [ { img: "ads/popup.jpg", url: "https://www.youtube.com/watch?v=nJhtVdMyFFc" } ]
 };
 
 /* Включить / выключить отдельные места рекламы */
