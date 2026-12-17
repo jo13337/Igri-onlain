@@ -108,17 +108,24 @@ def before():
     g.user = None
     g.admin = g.mod = False
     g.csrf = ""
+    if request.method == "POST" and request.headers.get("Origin") == "null":
+        abort(403)
     if request.endpoint in ("asset", "build", "picture", "health", "ads"):
         return
     now = int(time.time())
     g.token = hashlib.sha256(request.cookies.get("sid", "").encode()).hexdigest()
     if request.method == "POST":
         run("delete from hits where stamp<?", now - 60)
-        if one("select count(*) from hits where ip=?", request.remote_addr)[0] >= (
-            10 if request.path == "/auth" else 40
-        ):
+        if one(
+            "select count(*) from hits where ip=?",
+            str(request.remote_addr) + "|" + str(request.endpoint),
+        )[0] >= (10 if request.path == "/auth" else 40):
             abort(429)
-        run("insert into hits values(?,?)", request.remote_addr, now)
+        run(
+            "insert into hits values(?,?)",
+            str(request.remote_addr) + "|" + str(request.endpoint),
+            now,
+        )
         g.db.commit()
     r = one("select * from sessions where token=? and expires>?", g.token, now)
     if request.method == "POST" and (not r or request.form.get("csrf") != r["csrf"]):

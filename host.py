@@ -210,7 +210,11 @@ def update():
     if input("Install " + new + "? Type YES: ") != "YES":
         return
     stop()
-    source = backup("before-update")
+    try:
+        source = backup("before-update")
+    except Exception:
+        start()
+        raise
     (source / "commit").write_text(old)
     try:
         git("merge", "--ff-only", new)

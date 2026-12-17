@@ -1,5 +1,19 @@
 from catalog import *
-from datetime import date
+from datetime import date, datetime
+import subprocess
+
+
+def metadata(*args):
+    try:
+        return subprocess.check_output(
+            ["git", *args], cwd=root, timeout=3, stderr=subprocess.DEVNULL, text=True
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "без Git"
+
+
+revision = metadata("rev-parse", "--short", "HEAD")
+started = datetime.now().isoformat(timespec="seconds")
 
 
 def image(key, old=""):
@@ -169,7 +183,28 @@ def admin():
         game = need("select * from games where id=?", gid) if gid else None
         if not g.admin and not (game and manager(game) and act in ("game", "release")):
             abort(403)
-        if act == "release":
+        if act == "relabel":
+            old = field("old")
+            new = field("name", False).upper()
+            if (
+                old in colors
+                or new in colors
+                or new
+                and not re.fullmatch(r"[\w -]{1,40}", new)
+            ):
+                abort(400)
+            if one("select 1 from labels where name=?", new):
+                abort(409)
+            if new:
+                run("update labels set name=? where name=?", new, old)
+            else:
+                run("delete from labels where name=?", old)
+            run(
+                "update releases set labels=replace(labels,?,?)",
+                "," + old + ",",
+                "," + new + "," if new else ",",
+            )
+        elif act == "release":
             try:
                 save_version(game)
             except ValueError:
@@ -178,6 +213,8 @@ def admin():
             if not game:
                 gid = uid()
                 run("insert into games(id) values(?)", gid)
+            if field("state") not in ("published", "draft", "archive", "deleted"):
+                abort(400)
             pos = field("position", False) or "0"
             if not re.fullmatch("-?[0-9]{1,6}", pos):
                 abort(400)
@@ -258,6 +295,9 @@ def admin():
         """
 {% if g.mod %}<a href=/forum>Модерация на форуме</a>{% endif %}
 {% if g.admin %}Свободно {{space}} МБ
+<details><summary>Website v0.3.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
+{{tags}}</pre></details>
+{% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
 <details><summary>Настройки и словарь (одно слово на строку)</summary><form method=post>
 {% for key,title in [('closed','Отключить регистрацию'),('maintenance','Ремонт'),('forumoff','Выключить форум')] %}<label><input type=checkbox name={{key}} {% if setting(key) %}checked{% endif %}>{{title}}</label>{% endfor %}
 {% for k in ['announcement','words','exceptions'] %}{{k}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
@@ -284,6 +324,15 @@ def admin():
 <label><input type=checkbox name=main>Основная (при отсутствии LATEST)</label><input type=hidden name=action value=release><button>Сохранить версию</button><progress value=0 max=100></progress></form>
 <script>const form=document.querySelector('#upload');form.onsubmit=e=>{e.preventDefault();if(!confirm('Записать версию?'))return;const x=new XMLHttpRequest();x.open('POST','/admin');x.upload.onprogress=e=>form.querySelector('progress').value=100*e.loaded/e.total;x.onload=()=>{if(x.status===200)location.href=x.responseURL;else alert(new DOMParser().parseFromString(x.responseText,'text/html').body.innerText)};x.onerror=()=>alert('Обрыв связи');x.send(new FormData(form))}</script>{% endif %}
 {% if g.mod %}<details><summary>Журнал</summary>{% for x in logs %}<p>{{x.stamp}} {{x.actor}} {{x.event}}{% endfor %}</details>{% endif %}""",
+        revision=revision,
+        started=started,
+        changes=(
+            (root / "CHANGELOG.md").read_text("utf8")
+            if (root / "CHANGELOG.md").exists()
+            else ""
+        ),
+        tags=metadata("tag", "-l", "checkpoint-*") if g.admin else "",
+        custom=[l[0] for l in run("select name from labels") if l[0] not in colors],
         game=game or {},
         games=games,
         v=v or {},

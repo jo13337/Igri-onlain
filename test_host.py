@@ -21,3 +21,27 @@ class Backups(unittest.TestCase):
                 (d / "avatar").write_text("new")
                 host.restore(src)
                 self.assertEqual((d / "avatar").read_text(), "old")
+
+    def test_failed_update(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stage = Path(folder)
+            with patch.object(
+                host, "git", side_effect=["", "", "old", "new", "", "changes", "", ""]
+            ) as git, patch.object(
+                host, "install", side_effect=[RuntimeError("broken"), None]
+            ), patch.object(
+                host, "backup", return_value=stage
+            ), patch.object(
+                host, "restore"
+            ) as restore, patch.object(
+                host, "stop"
+            ), patch.object(
+                host, "start"
+            ) as start, patch(
+                "builtins.input", return_value="YES"
+            ):
+                with self.assertRaisesRegex(RuntimeError, "broken"):
+                    host.update()
+                git.assert_called_with("switch", "--detach", "old")
+                restore.assert_called_with(stage)
+                start.assert_called_once()

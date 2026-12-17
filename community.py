@@ -34,13 +34,15 @@ def norm(text):
         unicodedata.normalize("NFKC", text)
         .casefold()
         .translate(
-            str.maketrans(dict(zip("аевкмнопстухіїё0134@$", "aebkmhopctyxiiеoieaas")))
+            str.maketrans(dict(zip("аевкмнопстухіїё0134@$", "aebkmhopctyxiieoieaas")))
         )
     )
     return re.sub(r"(.)\1+", r"\1", re.sub(r"[\W_]+", "", text))
 
 
 def check(text):
+    if len(text) > 8000:
+        abort(413)
     if g.user and g.user["muted"] > time.time():
         abort(403, "Вам временно выдали режим читателя.")
     plain = norm(text)
@@ -78,6 +80,16 @@ def moderate():
     ):
         for key in ("bio", "body", "title", "steps", "name"):
             if key == "name" and request.form.get("action") != "register":
+                continue
+            if key == "body" and request.form.get("action") in (
+                "report",
+                "delete",
+                "mute",
+                "unmute",
+                "warn",
+                "clear",
+                "like",
+            ):
                 continue
             if request.form.get(key):
                 check(request.form[key])

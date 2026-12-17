@@ -65,3 +65,40 @@ class Editor(t.Site):
             self.post("/admin", **args, name="bad", file=(z, "game.zip")).status_code,
             400,
         )
+        z = io.BytesIO()
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("web/index.html", "demo")
+            f.writestr("web/a.txt", "asset")
+        z.seek(0)
+        args.update(state="draft", labels=["BETA"])
+        self.assertEqual(
+            self.post(
+                "/admin",
+                **args,
+                name="ZIP",
+                entry="web/index.html",
+                file=(z, "demo.zip")
+            ).status_code,
+            302,
+        )
+        vid = db.execute("select id from releases where name='ZIP'").fetchone()[0]
+        self.assertEqual(
+            self.c.get("/play/" + vid, follow_redirects=True, buffered=True).data,
+            b"demo",
+        )
+        guest = t.s.app.test_client()
+        self.assertEqual(guest.get("/build/" + vid + "/web/a.txt").status_code, 404)
+        args.update(state="published")
+        self.assertEqual(
+            self.post("/admin", **args, name="ZIP", vid=vid).status_code, 302
+        )
+        self.assertEqual(
+            guest.get("/build/" + vid + "/web/a.txt", buffered=True).data, b"asset"
+        )
+        self.assertEqual(
+            self.post(
+                "/admin", action="relabel", old="RETRO", name="ARCADE"
+            ).status_code,
+            302,
+        )
+        self.assertIn("ARCADE", guest.get("/game/" + gid).text)

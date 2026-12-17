@@ -4,10 +4,11 @@ import catalog, editor, community
 if __name__ == "__main__":
     from waitress import create_server
     import threading, time
-    from host import lock,active
+    from host import lock, active
 
     with lock("worker"):
-        if not active("supervisor"): (root / ".stop").unlink(missing_ok=True)
+        if not active("supervisor"):
+            (root / ".stop").unlink(missing_ok=True)
         srv = create_server(
             app,
             host=os.getenv("HOST", "127.0.0.1"),
