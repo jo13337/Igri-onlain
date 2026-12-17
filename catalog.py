@@ -152,11 +152,9 @@ def player(vid):
             "BROKEN! Серьёзные ошибки", '<a href="?ok=1">Я предупреждён, продолжить</a>'
         )
     key = None
-    source = data / vid / "source"
-    if (
-        v["filename"].lower().endswith(".html")
-        and source.stat().st_size < 8000000
-        and b"localStorage" in source.read_bytes()
+    source = data / vid / "web" / v["entry"]
+    if source.stat().st_size < 8000000 and (
+        v["filename"].lower().endswith(".zip") or b"localStorage" in source.read_bytes()
     ):
         key = "io_save_" + str(g.user["id"] if g.user else "guest") + "_" + vid
     return render_template(

@@ -37,7 +37,10 @@ async function run(){
    try{localStorage.setItem(key,json)}catch{warn()}
  });
  const encoded=JSON.stringify(previous).replaceAll("<","\\u003c");
- const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\' https://cdnjs.cloudflare.com https://cdn.tailwindcss.com; style-src \'unsafe-inline\' https://fonts.googleapis.com; img-src data: blob:; media-src data: blob:; font-src https://fonts.gstatic.com data:; base-uri \'none\'">';
+ const base=new URL(".",r.url);
+ const scope=location.origin+"/build/"+base.pathname.split("/")[2]+"/";
+ if(base.origin!==location.origin||!/^\/build\/[a-f0-9]{32}\//.test(base.pathname))throw Error();
+ const policy='<meta http-equiv="Content-Security-Policy" content="default-src '+scope+'; script-src '+scope+' &apos;unsafe-inline&apos; &apos;unsafe-eval&apos; https://cdnjs.cloudflare.com https://cdn.tailwindcss.com; style-src '+scope+' &apos;unsafe-inline&apos; https://fonts.googleapis.com; img-src '+scope+' data: blob:; media-src '+scope+' data: blob:; font-src '+scope+' https://fonts.gstatic.com data:; base-uri '+scope+'"><base href="'+base.href+'">';
  frame.srcdoc="<!doctype html>"+policy+"<script>("+shim.toString()+")("+encoded+")<\/script>"+html;
 }
 run().catch(()=>document.querySelector("output").textContent="Не удалось прочитать дискету.");

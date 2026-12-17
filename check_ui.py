@@ -96,6 +96,35 @@ with sync_playwright() as pw:
     page.select_option("#upload [name=state]", "published")
     page.click("#upload button")
     page.wait_for_selector("a[href^='/player/']")
+    import zipfile, io
+
+    blob = io.BytesIO()
+    with zipfile.ZipFile(blob, "w") as bundle:
+        bundle.writestr(
+            "web/start.html", '<body><script src="play.js"></script></body>'
+        )
+        bundle.writestr(
+            "web/play.js",
+            "const n=Number(localStorage.getItem('n'))+1;localStorage.setItem('n',n);document.body.textContent='step '+n",
+        )
+    page.fill("#upload [name=name]", "ZIP test")
+    page.fill("#upload [name=entry]", "web/start.html")
+    page.set_input_files(
+        "#upload [name=file]",
+        dict(name="test.zip", mimeType="application/zip", buffer=blob.getvalue()),
+    )
+    page.select_option("#upload [name=state]", "published")
+    page.click("#upload button")
+    row = page.locator("article").filter(has_text="ZIP test")
+    href = row.locator("a[href^='/player/']").get_attribute("href")
+    page.goto(base + href)
+    page.frame_locator("iframe").get_by_text("step 1").wait_for()
+    page.wait_for_function(
+        "Object.keys(localStorage).some(k=>k.startsWith('io_save_')&&JSON.parse(localStorage[k]).some(pair=>pair[0]=='n'))"
+    )
+    page.reload()
+    page.frame_locator("iframe").get_by_text("step 2").wait_for()
+    print("ZIP save and relative assets OK")
     for route in [
         "/admin/site",
         "/admin",
