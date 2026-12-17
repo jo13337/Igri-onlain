@@ -26,6 +26,13 @@ class Basics(Site):
         self.assertEqual(set(r.json), {"service", "protocol", "games", "topics"})
         self.assertNotIn("Access-Control-Allow-Origin", self.c.get("/auth").headers)
 
+    def test_public_listener(self):
+        from werkzeug.test import Client
+
+        c = Client(s.public_app)
+        self.assertEqual(c.get("/admin").status_code, 403)
+        self.assertEqual(c.get("/forum").status_code, 200)
+
     def test_tunnel(self):
         url = "https://example.trycloudflare.com"
         r = self.c.get("/auth", base_url=url)

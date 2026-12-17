@@ -21,7 +21,15 @@ data.mkdir(parents=True, exist_ok=True)
 if (root / ".env").exists():
     for line in (root / ".env").read_text("utf-8-sig").splitlines():
         k, _, v = line.partition("=")
-        if k in ("HOST", "PORT", "HTTPS", "KEEP", "DATA_MIB", "RESERVE_MIB"):
+        if k in (
+            "HOST",
+            "PORT",
+            "HTTPS",
+            "KEEP",
+            "DATA_MIB",
+            "RESERVE_MIB",
+            "PUBLIC_PORT",
+        ):
             os.environ.setdefault(k, v.strip())
 app = Flask(__name__, static_folder=None)
 app.config.update(MAX_CONTENT_LENGTH=64 * 1024**2, MAX_FORM_PARTS=80)
@@ -127,9 +135,11 @@ def before():
     g.user = None
     g.admin = g.mod = False
     g.csrf = ""
-    g.public = request.host.partition(":")[0].lower().endswith(
-        ".trycloudflare.com"
-    ) or bool(request.headers.get("CF-Ray"))
+    g.public = (
+        request.environ.get("site.public", False)
+        or request.host.partition(":")[0].lower().endswith(".trycloudflare.com")
+        or bool(request.headers.get("CF-Ray"))
+    )
     g.client_ip = request.remote_addr
     if g.public:
         import ipaddress
@@ -140,7 +150,15 @@ def before():
             )
         except ValueError:
             pass
-        if request.path.startswith("/admin"):
+        if (
+            request.path.startswith("/admin")
+            or request.endpoint == "build"
+            and request.cookies.get("sid")
+            and not one(
+                "select 1 from releases r join games g on g.id=r.game where r.id=? and r.state='published' and g.state='published'",
+                request.view_args["vid"],
+            )
+        ):
             abort(403, "Управдом работает на домашнем компьютере.")
         if (
             request.method == "POST"
