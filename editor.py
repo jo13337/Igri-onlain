@@ -194,6 +194,11 @@ def admin():
     member()
     if not (g.mod or g.user["role"] == "Developer"):
         abort(403)
+    can_assign_roles = (
+        g.user["role"] == "Owner"
+        and not g.public
+        and request.remote_addr in ("127.0.0.1", "::1")
+    )
     if request.method == "POST":
         act = field("action")
         gid = field("gid", False)
@@ -287,7 +292,7 @@ def admin():
                 )
         elif act == "role":
             role = field("role")
-            if g.user["role"] != "Owner" or role not in (
+            if not can_assign_roles or role not in (
                 "User",
                 "Admin",
                 "Developer",
@@ -329,7 +334,7 @@ def admin():
 {% for key,title in [('closed','Отключить регистрацию'),('maintenance','Ремонт'),('forumoff','Выключить форум')] %}<label><input type=checkbox name={{key}} {% if setting(key) %}checked{% endif %}>{{title}}</label>{% endfor %}
 <p>Чёрный список ников для регистрации, по одному в строке. Служебные имена запрещены всегда.<textarea name=reserved_names>{{setting('reserved_names')}}</textarea>Строгость <select name=strict>{% for val,label in [('normal','Обычная'),('high','Строгая'),('custom','Только мой словарь')] %}<option value={{val}} {% if setting('strict')==val %}selected{% endif %}>{{label}}</option>{% endfor %}</select>
 {% for k in ['title','announcement','welcome','news','slogans','sections','words','exceptions'] %}{{ {'title':'Название вкладки','announcement':'Объявление','welcome':'Приветствие','news':'Новости','slogans':'Случайные надписи','sections':'Разделы','words':'Запрещённые слова','exceptions':'Исключения'}[k]}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
-{% if g.user.role=='Owner' %}<details><summary>Назначение ролей</summary><form method=post><input name=name placeholder=Ник required><select name=role>{% for r in ['User','Moderator','Admin','Developer','Banned'] %}<option>{{r}}</option>{% endfor %}</select><button name=action value=role onclick="return confirm('Сменить права?')">Назначить</button></form></details>{% endif %}
+{% if can_assign_roles %}<details><summary>Назначение ролей</summary><form method=post><input name=name placeholder=Ник required><select name=role>{% for r in ['User','Moderator','Admin','Developer','Banned'] %}<option>{{r}}</option>{% endfor %}</select><button name=action value=role onclick="return confirm('Сменить права?')">Назначить</button></form></details>{% endif %}
 <details><summary>Добавить или изменить метку по имени</summary><form method=post><input required name=name><input type=color name=color><input name=info placeholder=Описание><label><input name=hidden type=checkbox>Скрыть</label><button name=action value=label>Записать</button></form></details>
 <a href=/admin>+ Новая игра</a>{% endif %}
 {% for x in games %}<p><a href="?game={{x.id}}">{{x.title}}</a> {{states[x.state]}}{% endfor %}
@@ -366,6 +371,7 @@ def admin():
             else ""
         ),
         tags=metadata("tag", "-l", "checkpoint-*") if g.admin else "",
+        can_assign_roles=can_assign_roles,
         custom=[l[0] for l in run("select name from labels") if l[0] not in colors],
         game=game or {},
         games=games,

@@ -10,7 +10,7 @@ if exist "%LOCALAPPDATA%\Programs\Python\Python314\python.exe" (
 .venv314\Scripts\python.exe -c "import sys; sys.exit(sys.version_info[:2] != (3,14))" || goto fail
 .venv314\Scripts\python.exe -m pip install -r requirements.txt || goto fail
 .venv314\Scripts\python.exe -c "import server" || goto fail
-echo Ready. Use create_admin.bat once, then start.bat
+echo Ready. Use start.bat to run the server.
 pause
 exit /b 0
 :fail

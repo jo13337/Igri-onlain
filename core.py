@@ -378,10 +378,10 @@ def ads(name):
     return send_from_directory(root / "ads", name)
 
 
-def account(name, pw, role="User"):
+def account(name, pw):
     from names import reserved, skeleton
 
-    if role == "User" and (
+    if (
         reserved(name, setting("reserved_names"))
         or any(
             skeleton(name) == skeleton(row[0])
@@ -395,10 +395,9 @@ def account(name, pw, role="User"):
         abort(400, "Ник 2–32 знака, пароль 10–200.")
     try:
         return run(
-            "insert into users(name,pw,role) values(?,?,?)",
+            "insert into users(name,pw,role) values(?,?,'User')",
             name,
             generate_password_hash(pw),
-            role,
         ).lastrowid
     except sqlite3.IntegrityError:
         abort(409, "Ник занят")

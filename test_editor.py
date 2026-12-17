@@ -3,6 +3,38 @@ from core import connect
 
 
 class Editor(t.Site):
+    def test_role_assignment_requires_local_owner(self):
+        actor, target = t.s.uid(), t.s.uid()
+        for name in (target, actor):
+            self.assertEqual(
+                self.post("/auth", action="register", name=name, pw=t.s.uid(), role="Owner").status_code,
+                302,
+            )
+            self.token()
+
+        db = connect()
+        self.addCleanup(db.close)
+        assignment = dict(csrf=self.key, action="role", name=target, role="Admin")
+        loopback = {"REMOTE_ADDR": "127.0.0.1"}
+        for role, address in (("User", loopback), ("Admin", loopback), ("Owner", {})):
+            with self.subTest(role=role):
+                db.execute("update users set role=? where name=?", (role, actor))
+                db.commit()
+                self.assertEqual(
+                    self.c.post("/admin", data=assignment, environ_overrides=address).status_code,
+                    403,
+                )
+        get_role = "select role from users where name=?"
+        self.assertEqual(db.execute(get_role, (target,)).fetchone()[0], "User")
+        self.assertIn(
+            "Назначение ролей", self.c.get("/admin", environ_overrides=loopback).text
+        )
+        self.assertEqual(
+            self.c.post("/admin", data=assignment, environ_overrides=loopback).status_code,
+            302,
+        )
+        self.assertEqual(db.execute(get_role, (target,)).fetchone()[0], "Admin")
+
     def test_versions(self):
         name = t.s.uid()
         self.post("/auth", action="register", name=name, pw=t.s.uid())
