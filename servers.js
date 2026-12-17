@@ -69,7 +69,11 @@ async function refresh(){
     current=latest.data;
     try{localStorage.setItem(cacheKey,JSON.stringify(latest.packet));}catch{}
     byId("links").replaceChildren();
-    if(online)byId("links").append(link("Полный форум и новая тема","/forum"),link("Кабинет","/auth"),link("Игры и версии","/"),link("Клуб","/club"));
+    if(online)byId("links").append(link("Полный форум и новая тема","/forum"),link("Кабинет","/auth"),link("Игры и версии","/catalog"),link("Клуб","/club"),link("Админка","/admin"));
+    if(online && new URLSearchParams(location.search).get("go")==="admin"){
+      location.replace(online+"/admin");
+      return;
+    }
     byId("notice").textContent=(online?"Сервер на связи":cached?"Копия браузера • только чтение":"Зеркало • только чтение")+" • "+new Date(current.issued*1000).toLocaleString("ru");
     display();
   }catch{

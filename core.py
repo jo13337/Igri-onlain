@@ -60,6 +60,8 @@ def schema(sql):
 schema("""
 create table if not exists users(id integer primary key,name text unique collate nocase,pw text,role text default 'User',bio text default '',avatar text default '',private integer default 0,joined text default CURRENT_TIMESTAMP, muted integer default 0);
 create table if not exists sessions(token text primary key,user integer,csrf text,expires integer,seen integer);
+create table if not exists remote_codes(digest text primary key,user integer,expires integer);
+create table if not exists remote_sessions(token text primary key,expires integer);
 create table if not exists hits(ip text,stamp integer);
 create index if not exists recent on hits(stamp);
 create table if not exists audit(stamp text default CURRENT_TIMESTAMP,actor text,event text);
@@ -93,13 +95,17 @@ def audit(action):
     )
 
 
-def login(user=None, days=1):
+def login(user=None, days=1, remote=False):
     if g.get("token"):
+        run("delete from remote_sessions where token=?", g.token)
         run("delete from sessions where token=?", g.token)
     g.cookie = uid() + uid()
     g.token = hashlib.sha256(g.cookie.encode()).hexdigest()
     g.csrf = uid()
-    g.age = days * 86400
+    g.age = 14400 if remote else days * 86400
+    if remote:
+        run("delete from remote_sessions where expires<=?", time.time())
+        run("insert into remote_sessions values(?,?)", g.token, time.time() + g.age)
     run(
         "insert into sessions values(?,?,?,?,?)",
         g.token,
@@ -151,8 +157,7 @@ def before():
         except ValueError:
             pass
         if (
-            request.path.startswith("/admin")
-            or request.endpoint == "build"
+            request.endpoint == "build"
             and request.cookies.get("sid")
             and not one(
                 "select 1 from releases r join games g on g.id=r.game where r.id=? and r.state='published' and g.state='published'",
@@ -202,6 +207,14 @@ def before():
             g.user["role"] == "Banned"
             or g.public
             and g.user["role"] in ("Admin", "Owner", "Developer")
+            and (
+                g.user["role"] != "Owner"
+                or not one(
+                    "select 1 from remote_sessions where token=? and expires>?",
+                    g.token,
+                    now,
+                )
+            )
         ):
             abort(403)
         if now - r["seen"] > 60:
@@ -210,6 +223,10 @@ def before():
         run("delete from sessions where expires<?", now)
         login()
     g.admin = bool(g.user and g.user["role"] in ("Owner", "Admin"))
+    if g.public and request.path.startswith("/admin") and not g.admin:
+        if not g.user and request.method == "GET":
+            return redirect("/auth?admin=1")
+        abort(403)
     g.mod = g.admin or bool(g.user and g.user["role"] == "Moderator")
     if (
         setting("maintenance")
@@ -342,7 +359,10 @@ def health():
 
 @app.get("/")
 @app.get("/index.html")
+@app.get("/catalog")
 def home():
+    if g.public and request.path != "/catalog":
+        return redirect("https://jo13337.github.io/Igri-onlain/", 302)
     run("insert into settings values('visits',1) on conflict(k) do update set v=v+1")
     if request.args.get("design") == "classic":
         return (
@@ -407,6 +427,7 @@ def account(name, pw, role="User"):
 @app.route("/auth", methods=["GET", "POST"])
 def auth():
     if request.method == "POST":
+        remote = False
         action = field("action")
         pw = field("pw", False)
         if action == "out":
@@ -424,7 +445,7 @@ def auth():
                     "update users set pw=? where id=?", generate_password_hash(pw), user
                 )
                 run("delete from sessions where user=?", user)
-                login(user)
+                login(user, remote=g.public and g.user["role"] == "Owner")
             run(
                 "update users set bio=?,private=? where id=?",
                 field("bio", False, 800),
@@ -443,7 +464,7 @@ def auth():
                     not u
                     or not check_password_hash(u["pw"], pw)
                     or u["role"] == "Banned"
-                    or (g.public and u["role"] in ("Admin", "Owner", "Developer"))
+                    or (g.public and u["role"] in ("Admin", "Developer"))
                     or one(
                         "select 1 from suspensions where user=? and until>?",
                         u["id"],
@@ -452,12 +473,28 @@ def auth():
                 ):
                     abort(403, "Неверный вход")
                 user = u["id"]
-            login(user, 30 if "remember" in request.form else 1)
+                if g.public and u["role"] == "Owner":
+                    code = field("remote_code", False, 32).lower()
+                    used = run(
+                        "delete from remote_codes where digest=? and user=? and expires>?",
+                        hashlib.sha256(code.encode()).hexdigest(),
+                        user,
+                        time.time(),
+                    )
+                    if used.rowcount != 1:
+                        abort(
+                            403,
+                            "Запусти remote_admin.bat на компьютере с сервером и введи одноразовый код.",
+                        )
+                    remote = True
+            login(user, 30 if "remember" in request.form else 1, remote=remote)
+            if remote:
+                return redirect("/admin")
         return redirect("/auth")
     if not g.user:
         return page(
             "Кто тут?",
-            """<form method=post>Ник <input required name=name> Пароль <input required type=password name=pw minlength=10><label><input type=checkbox name=remember>Помнить месяц</label><button name=action value=in>Войти</button><button name=action value=register>Регистрация</button></form>""",
+            """<form method=post>Ник <input required name=name> Пароль <input required type=password name=pw minlength=10>{% if g.public %}<label>Одноразовый код (только для владельца) <input name=remote_code autocomplete=one-time-code></label>{% endif %}<label><input type=checkbox name=remember>Помнить месяц</label><button name=action value=in>Войти</button><button name=action value=register>Регистрация</button></form>""",
         )
     return page(
         "Личный кабинет",

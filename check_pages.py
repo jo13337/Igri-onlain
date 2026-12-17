@@ -37,7 +37,7 @@ if __name__ == "__main__":
             "!document.querySelector('#refresh').disabled", timeout=22000
         )
         print(page.inner_text("#notice"))
-        assert page.locator("#links a").count() == 4
+        assert page.locator("#links a").count() == 5
         page.locator("#links a").first.click()
         page.locator("select[name=section]").first.wait_for(timeout=20000)
         print(page.title(), page.url,page.inner_text("body")[:330])
