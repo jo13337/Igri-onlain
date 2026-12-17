@@ -321,7 +321,7 @@ def admin():
         """
 {% if g.mod %}<a href=/forum>Модерация на форуме</a>{% endif %}
 {% if g.admin %}<a href="/admin/site">Меню, новости, статистика, блокировки и копии</a> • Свободно {{space}} МБ
-<details><summary>Website v0.3.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
+<details><summary>Website v0.4.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
 {{tags}}</pre></details>
 {% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
 <details><summary>Настройки и словарь (одно слово на строку)</summary>Подразделы в sections вводите через /, например Игры/Шахматы. После удаления строки старые темы остаются в общем списке.<form method=post>
