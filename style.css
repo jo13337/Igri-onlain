@@ -252,3 +252,52 @@ h2 { font-size: 14px; color: #fff; background: linear-gradient(var(--blue1), var
   #popup { max-width: 94vw; }
   .ad[data-slot^="rectangle"], .ad[data-slot="popup"] { max-width: 100%; }
 }
+
+/* Домашняя страничка, оптимизировано под ЭЛТ */
+body {
+ background-color:#100345;
+ background-image:radial-gradient(white 1px,transparent 1.6px),radial-gradient(#53ffff 1px,transparent 2px),radial-gradient(#f6f 1px,transparent 1.8px),linear-gradient(120deg,#120036,#35147e,#07002a);
+ background-size:43px 57px,71px 83px,97px 67px,100% 100%;
+ background-position:0 0,12px 18px,29px 5px,0 0;
+}
+#wrap{border:4px ridge #ddd;box-shadow:6px 6px black;max-width:calc(100% - 10px)}
+.win,.box-title{background:linear-gradient(90deg,navy,#1561d6 74%,#65cdff);color:white;font:bold 13px Tahoma,Arial;padding:4px;text-shadow:1px 1px #000}
+.win span,.box-title:after{float:right;color:black;background:silver;border:2px outset white;text-shadow:none;font: bold 11px monospace;padding:0 3px}
+.box-title:after{content:"×"}
+.box{border:3px ridge #ddd;background:#ededed}
+.header{background:repeating-linear-gradient(transparent 0 3px,#00176455 3px 4px),linear-gradient(#008aff,#280088)}
+.logo{text-align:center;padding:8px 3px}
+.logo1,.logo2{display:inline-block;font:bold italic 39px Arial;letter-spacing:-3px;transform:rotate(-5deg);text-shadow:2px 2px navy,4px 4px #f0a,6px 6px #000}
+.logo1{color:#00ffff}
+.slogan{margin-top:7px}
+.menu{background:linear-gradient(#fff6a1,#ffaf00 48%,#ff8000 50%,gold);text-align:center;border:3px outset orange}
+.menu a{text-decoration:underline;color:#11005b}
+.ticker{background:black;color:lime;font:bold 14px monospace;border:3px inset silver}
+.main{background:#fff}
+h1{font:bold italic 21px 'Comic Sans MS',cursive;color:#c00070;text-shadow:2px 2px #ffed00;text-align:center}
+#welcome-text{text-align:center}
+.gotd{background:repeating-linear-gradient(-45deg,#000 0 8px,gold 8px 16px);border:1px solid black;padding:6px}
+.gotd-title{color:yellow;background:#b00000;padding:3px}
+.gotd .game{margin:0;background:#fffbcf}
+.game{border:2px outset #cdcdff;gap:7px}
+.game:hover{background:#fff7af}
+.ginfo{min-width:0;overflow-wrap:anywhere}
+.gbtns,.toolbar{flex-wrap:wrap}
+.game .sprite{font:40px Arial;color:white;text-shadow:3px 3px black;background:repeating-linear-gradient(transparent 0 3px,#0003 3px 4px),radial-gradient(var(--glow),#100035 85%)}
+.color0{--glow:#ff4734}.color1{--glow:#a02eff}.color2{--glow:#007eff}.color3{--glow:#00b69a}
+#games.grid .thumb{width:55px;height:55px;font-size:30px}
+#again,#turbo{background:#c0c0c0;border:3px outset white;font:bold 12px Tahoma,Arial;padding:5px;cursor:pointer;overflow-wrap:anywhere}
+#again{width:100%;color:navy}
+#turbo{color:#a00}
+#again:active,#turbo:active{border-style:inset}
+@media(max-width:1040px){
+ .cols>tbody>tr{display:flex;flex-direction:column}
+ .cols .side:first-child{display:block;order:2}
+ .cols .side:first-child [data-block=categories]{display:none}
+ .cols td{min-width:0}
+}
+@media(max-width:560px){
+ .win{font-size:11px}
+ #games.grid{grid-template-columns:minmax(0,1fr)}
+ .toolbar input{width:100%;box-sizing:border-box}
+}

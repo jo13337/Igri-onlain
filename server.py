@@ -1,0 +1,30 @@
+from core import app, os, uid, root, data
+import catalog, editor, community, hub, desk, library
+
+from migrations import migrate
+
+migrate()
+
+if __name__ == "__main__":
+    from waitress import create_server
+    from waitress import wasyncore
+    from host import lock, active
+
+    with lock("worker"):
+        if not active("supervisor"):
+            (root / ".stop").unlink(missing_ok=True)
+        sockets = {}
+        srv = create_server(
+            app,
+            map=sockets,
+            host=os.getenv("HOST", "127.0.0.1"),
+            port=int(os.getenv("PORT", "8080")),
+            max_request_body_size=67108864,
+        )
+
+        try:
+            while sockets and not (root / ".stop").exists():
+                wasyncore.loop(timeout=0.35, map=sockets, count=1)
+        finally:
+            srv.task_dispatcher.shutdown(cancel_pending=False, timeout=20)
+            wasyncore.close_all(sockets)
