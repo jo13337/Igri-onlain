@@ -262,6 +262,9 @@ def admin():
                 int("hidden" in request.form),
             )
         elif act == "settings":
+            for line in field("sections", False, 3000).splitlines():
+                if len(line) > 160 or line.count("/") > 5:
+                    abort(400, "До 6 уровней и 160 символов на раздел")
             for k in [
                 "closed",
                 "maintenance",
@@ -321,7 +324,7 @@ def admin():
 <details><summary>Website v0.3.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
 {{tags}}</pre></details>
 {% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
-<details><summary>Настройки и словарь (одно слово на строку)</summary><form method=post>
+<details><summary>Настройки и словарь (одно слово на строку)</summary>Подразделы в sections вводите через /, например Игры/Шахматы. После удаления строки старые темы остаются в общем списке.<form method=post>
 {% for key,title in [('closed','Отключить регистрацию'),('maintenance','Ремонт'),('forumoff','Выключить форум')] %}<label><input type=checkbox name={{key}} {% if setting(key) %}checked{% endif %}>{{title}}</label>{% endfor %}
 Строгость <select name=strict>{% for val,label in [('normal','Обычная'),('high','Строгая'),('custom','Только мой словарь')] %}<option value={{val}} {% if setting('strict')==val %}selected{% endif %}>{{label}}</option>{% endfor %}</select>
 {% for k in ['title','announcement','welcome','news','slogans','sections','words','exceptions'] %}{{k}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>

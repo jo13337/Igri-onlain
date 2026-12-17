@@ -42,6 +42,18 @@ class Forum(t.Site):
             302,
         )
         self.assertIn("FIXED", self.c.get(r.location).text)
+        db.execute(
+            "insert or replace into settings values('sections','Игры/Аркады/Космос')"
+        )
+        db.commit()
+        self.assertEqual(
+            self.post(
+                "/forum", section="Игры/Аркады/Космос", title="Deep post", body="test"
+            ).status_code,
+            302,
+        )
+        self.assertIn("Deep post", self.c.get("/forum?section=Игры").text)
+        self.assertNotIn("Deep post", self.c.get("/forum?section=Баги").text)
         tid = int(r.location.split("/")[-1])
         user = db.execute("select id from users where name=?", (name,)).fetchone()[0]
         db.executemany(

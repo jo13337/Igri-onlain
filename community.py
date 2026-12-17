@@ -30,16 +30,12 @@ statuses = [
 
 
 def board_sections():
-    return list(
-        dict.fromkeys(
-            sections
-            + [
-                line.strip()
-                for line in setting("sections").splitlines()
-                if line.strip()
-            ]
-        )
-    )
+    names = dict.fromkeys(sections)
+    for line in setting("sections").splitlines():
+        parts = [part.strip() for part in line.split("/") if part.strip()]
+        for depth in range(1, len(parts) + 1):
+            names["/".join(parts[:depth])] = None
+    return list(names)
 
 
 def norm(text):
@@ -144,7 +140,10 @@ def forum():
     sections = board_sections()
     gid = request.values.get("game", "")
     vid = request.values.get("v", "")
-    section = request.values.get("section", "")
+    section = (request.form if request.method == "POST" else request.args).get(
+        "section", ""
+    )
+    parent = section.split("/")[0]
     if gid:
         need("select * from games where id=? and state='published'", gid)
     if vid:
@@ -155,10 +154,10 @@ def forum():
         )
     if request.method == "POST":
         member()
-        if section not in sections or section == "Объявления" and not g.mod:
+        if section not in sections or parent == "Объявления" and not g.mod:
             abort(403)
         body = field("body", True, 7000)
-        if section == "Баги":
+        if parent == "Баги":
             if not vid:
                 abort(400, "Выбери игру и версию")
             body += "\nКак повторить: " + field("steps", True, 2000)
@@ -168,14 +167,14 @@ def forum():
             section,
             gid,
             vid,
-            "OPEN" if section == "Баги" else "",
+            "OPEN" if parent == "Баги" else "",
             image("screen"),
         ).lastrowid
         publish(tid, body)
         return redirect("/topic/" + str(tid))
     q = request.args.get("q", "")[:100]
     offset = max(0, min(1000000, request.args.get("p", 0, type=int)))
-    sql = """select * from topics where (archived=0 or ?) and (game=? or ?='') and (version=? or ?='') and (section=? or ?='') and (instr(lower_ru(title),?) or exists(select 1 from posts where topic=topics.id and deleted=0 and instr(lower_ru(body),?))) order by pin desc,"""
+    sql = """select * from topics where (archived=0 or ?) and (game=? or ?='') and (version=? or ?='') and (section=? or ?='' or instr(section,?||'/')=1) and (instr(lower_ru(title),?) or exists(select 1 from posts where topic=topics.id and deleted=0 and instr(lower_ru(body),?))) order by pin desc,"""
     g.db.create_function("lower_ru", 1, str.casefold)
     rows = run(
         sql
@@ -188,6 +187,7 @@ def forum():
         vid,
         section,
         section,
+        section,
         q.casefold(),
         q.casefold(),
         offset * 20,
@@ -195,16 +195,17 @@ def forum():
     return page(
         "Форум • модем занят",
         """
+<details><summary>Дерево разделов</summary>{% for branch in sections|sort %}<div style="padding-left:{{[branch.count('/'),6]|min * 14}}px">└ <a href="{{url_for('forum',section=branch,game=gid,v=vid)}}">{{branch.split('/')[-1]}}</a></div>{% endfor %}</details>
 {% if g.mod %}{% for r in reports %}<p><a href="/topic/{{r.topic}}">Жалоба №{{r.id}}</a>{% endfor %}{% endif %}
 <form><select name=game onchange="this.form.v.value='';this.form.submit()"><option value="">Все игры</option>{% for x in games %}<option value="{{x.id}}" {% if gid==x.id %}selected{% endif %}>{{x.title}}</option>{% endfor %}</select>
 <select name=v><option value="">Все версии</option>{% for x in vs %}<option value="{{x.id}}" {% if vid==x.id %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select>
-<select name=section><option value="">Все разделы</option>{% for k in sections %}<option {% if k==section %}selected{% endif %}>{{k}}</option>{% endfor %}</select>
+<select name=section><option value="">Все разделы</option>{% for k in sections %}<option value="{{k}}" {% if k==section %}selected{% endif %}>{{k.replace('/', ' → ')}}</option>{% endfor %}</select>
 <input name=q placeholder=Поиск value="{{q}}"><label><input type=checkbox name=popular {% if request.args.popular %}checked{% endif %}>По просмотрам</label><button>Искать</button>
 {% for x in rows[:20] %}<article>{{'📌' if x.pin else ''}}{{'🔒' if x.locked else ''}} [{{x.section}}] <a href="/topic/{{x.id}}">{{x.title}}</a> <b>{{x.status}}</b> • {{x.views}} просмотров • {{x.stamp}}</article>{% endfor %}
 {% if p %}<button name=p value="{{p-1}}">Назад</button>{% endif %}{% if rows|length>20 %}<button name=p value="{{p+1}}">Ещё</button>{% endif %}</form>
 {% if g.user %}<h2>Новая тема</h2>Для бага выбери игру и версию вверху и нажми «Искать».
 <form method=post action=/forum><input type=hidden name=game value="{{gid}}"><input type=hidden name=v value="{{vid}}">
-<select name=section>{% for k in sections %}<option {% if k==section %}selected{% endif %}>{{k}}</option>{% endfor %}</select><input required name=title placeholder=Заголовок><textarea required name=body id=draft></textarea><input name=steps placeholder="Как повторить баг">Снимок<input type=file name=screen><button>Создать</button></form>{% else %}<a href=/auth>Войти и написать</a>{% endif %}"""
+<select name=section>{% for k in sections %}<option value="{{k}}" {% if k==section %}selected{% endif %}>{{k.replace('/', ' → ')}}</option>{% endfor %}</select><input required name=title placeholder=Заголовок><textarea required name=body id=draft></textarea><input name=steps placeholder="Как повторить баг">Снимок<input type=file name=screen><button>Создать</button></form>{% else %}<a href=/auth>Войти и написать</a>{% endif %}"""
         + draft,
         sections=sections,
         games=run("select * from games where state='published'"),
