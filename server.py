@@ -1,5 +1,5 @@
 from core import app, os, uid, root, data
-import catalog, editor, community, hub, desk, library
+import catalog, editor, community, hub, desk, library, network
 
 from migrations import migrate
 

@@ -13,3 +13,6 @@ backups/
 .stop
 .*.lock
 .venv314/
+forum-mirror.cache
+forum-mirror.tmp
+*.pem

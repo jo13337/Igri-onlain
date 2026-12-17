@@ -149,7 +149,15 @@ def before():
             abort(403)
     if request.method == "POST" and request.headers.get("Origin") == "null":
         abort(403)
-    if request.endpoint in ("asset", "build", "picture", "health", "ads", "host_info"):
+    if request.endpoint in (
+        "asset",
+        "build",
+        "picture",
+        "health",
+        "ads",
+        "host_info",
+        "snapshot",
+    ):
         return
     now = int(time.time())
     g.token = hashlib.sha256(request.cookies.get("sid", "").encode()).hexdigest()
