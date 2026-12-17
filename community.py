@@ -199,7 +199,8 @@ def thread(tid):
     if request.method == "POST":
         user = member()
         action = field("action")
-        if action == "manage" and not g.mod: abort(403)
+        if action == "manage" and not g.mod:
+            abort(403)
         if action == "manage" and g.mod:
             status = field("status", False)
             fix = field("fix", False)
@@ -307,7 +308,7 @@ def profile(user):
         abort(403)
     return page(
         u["name"],
-        """{{u.role}} • {{u.bio}} • На сайте с {{u.joined}} • Сообщений {{count}} • {{'Гуру модема' if count>9 else 'Чайник'}}""",
+        """{% if u.avatar %}<img width=90 src="{{u.avatar}}">{% endif %} {{u.role}} • {{u.bio}} • На сайте с {{u.joined}} • Сообщений {{count}} • {{'Гуру модема' if count>9 else 'Чайник'}}""",
         u=u,
         count=one("select count(*) from posts where author=? and deleted=0", user)[0],
     )

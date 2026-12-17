@@ -234,6 +234,7 @@ def health():
 @app.get("/")
 @app.get("/index.html")
 def home():
+    run("insert into settings values('visits',1) on conflict(k) do update set v=v+1")
     return send_from_directory(root, "index.html")
 
 
@@ -271,6 +272,10 @@ def auth():
         if action == "out":
             login()
         elif action == "profile":
+            from editor import image
+
+            if request.files.get("avatar"):
+                run("update users set avatar=? where id=?", image("avatar"), member())
             user = member()
             if pw:
                 if len(pw) < 10 or not check_password_hash(g.user["pw"], field("old")):
@@ -311,11 +316,24 @@ def auth():
     return page(
         "Личный кабинет",
         """{{g.user.name}} • {{g.user.role}} • с {{g.user.joined}}
-<form method=post>Статус и о себе<textarea name=bio>{{g.user.bio}}</textarea><label><input type=checkbox name=private {% if g.user.private %}checked{% endif %}>Закрытый профиль</label>
+<form method=post>Аватар <input type=file name=avatar>Статус и о себе<textarea name=bio>{{g.user.bio}}</textarea><label><input type=checkbox name=private {% if g.user.private %}checked{% endif %}>Закрытый профиль</label>
 <details><summary>Сменить пароль</summary><input type=password name=old placeholder=Старый><input type=password name=pw placeholder=Новый></details>
 <button name=action value=profile>Сохранить</button></form><form method=post><button name=action value=out>Выход</button></form>
-<h2>Уведомления</h2>{% for n in notes %}<p>{{n.stamp}} {{n.body}}{% endfor %}""",
+<a href="/user/{{g.user.id}}">Профиль</a><h2>Недавно открывал</h2>{% for item in recent %}<p>{{"★" if item.fav else ""}} <a href="/game/{{item.id}}">{{item.title}}</a> {{item.stamp}}{% endfor %}<h2>Уведомления</h2>{% for n in notes %}<p>{{n.stamp}} {{n.body}}{% endfor %}""",
+        recent=run(
+            "select games.*,fav,stamp from library join games on game=games.id where user=? and state='published' order by fav desc,stamp desc limit 100",
+            member(),
+        ),
         notes=run(
             "select * from notices where user=? order by rowid desc limit 50", member()
         ),
+    )
+
+
+@app.get("/stats")
+def stats():
+    return dict(
+        online=one("select count(*) from sessions where seen>?", time.time() - 300)[0],
+        visits=setting("visits", "0"),
+        announcement=setting("announcement"),
     )

@@ -386,12 +386,17 @@ document.querySelectorAll(".ad[data-slot]").forEach(function (box) {
 
 /* ---------- счётчик, часы, онлайн ---------- */
 (function () {
-  var n = load("io_visits", SETTINGS.counterStart) + 1;
-  save("io_visits", n);
-  var s = String(n);
-  while (s.length < 6) s = "0" + s;
-  $("counter").textContent = s;
-  $("fakeip").textContent = [192, 168, rnd(255), rnd(255)].join(".");
+  function refreshStats() {
+    fetch("/stats").then(function (r) { return r.json(); }).then(function (stats) {
+      $("online").textContent = stats.online;
+      $("counter").textContent = String(stats.visits).padStart(6,"0");
+      $("fakeip").textContent = "Сервер жив!";
+      $("notice").textContent = stats.announcement;
+      $("notice").hidden = !stats.announcement;
+    }).catch(function () { $("fakeip").textContent = "Нет связи"; });
+  }
+  refreshStats();
+  setInterval(refreshStats, 60000);
 })();
 var DAYS = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
 function tick() {
@@ -400,10 +405,6 @@ function tick() {
   $("date").textContent = pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear() + ", " + DAYS[d.getDay()];
 }
 tick(); setInterval(tick, 1000);
-var online = SETTINGS.onlineMin + rnd(SETTINGS.onlineMax - SETTINGS.onlineMin);
-function setOnline() { online = Math.max(SETTINGS.onlineMin, Math.min(SETTINGS.onlineMax, online + rnd(9) - 4)); $("online").textContent = online; }
-setOnline(); setInterval(setOnline, SETTINGS.onlineEverySec * 1000);
-
 /* ---------- анекдот, гороскоп, погода ---------- */
 function joke() { $("joke").textContent = JOKES[rnd(JOKES.length)]; }
 $("btn-joke").onclick = joke; joke();
