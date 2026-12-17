@@ -16,8 +16,8 @@ revision = metadata("rev-parse", "--short", "HEAD")
 started = datetime.now().isoformat(timespec="seconds")
 
 
-def image(key, old=""):
-    f = request.files.get(key)
+def image(key, old="", upload=None):
+    f = upload or request.files.get(key)
     if not f:
         return old
     try:
@@ -164,6 +164,13 @@ def save_version(game):
             *store(vid),
             *values
         )
+    for picture_file in request.files.getlist("gallery"):
+        if picture_file:
+            run(
+                "insert into gallery values(?,?)",
+                vid,
+                image("gallery", upload=picture_file),
+            )
     if state == "published":
         if "main" in request.form or "LATEST" in tags:
             run("update games set main=? where id=?", vid, gid)
@@ -329,7 +336,7 @@ def admin():
 Файл HTML, ZIP, EXE, APK или 7z <input type=file name=file><input name=entry placeholder="Для веб-ZIP: index.html"> или <input name=url placeholder="https://...">{% endif %}
 <p>Название <input name=name value="{{v.name}}" required> Выпуск <input type=date required name=released value="{{v.released or today}}">
 {% for k,t in [('description','Описание'),('changes','Изменения'),('issues','Ошибки'),('spec','Требования'),('platform','Платформы')] %}{{t}}<textarea name={{k}}>{{v[k]}}</textarea>{% endfor %}
-Скриншот<input type=file name=screen><p>
+Скриншот<input type=file name=screen>Ещё снимки <input type=file multiple name=gallery accept="image/jpeg,image/png,image/webp"><p>
 {% for l in labels %}<label><input type=checkbox name=labels value="{{l.name}}" {% if v and l.name in v.labels.split(',') %}checked{% endif %}>{{l.name}}</label> {% endfor %}
 <p><select name=state>{% for state in ['draft','published','archive'] %}<option {% if v.state==state and not request.args.copy %}selected{% endif %}>{{state}}</option>{% endfor %}</select>
 <label><input type=checkbox name=main>Основная (при отсутствии LATEST)</label><input type=hidden name=action value=release><button>Сохранить версию</button><progress value=0 max=100></progress></form>

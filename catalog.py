@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 schema("""
 create table if not exists games(id text primary key,title text,cat text,description text,author text,cover text default '',state text default 'published',position int default 0,developer text default '',main text,created text default CURRENT_TIMESTAMP);
+create table if not exists gallery(release text,src text);
 create table if not exists releases(id text primary key,game text references games,name text,filename text,entry text,url text,size int,digest text,state text,labels text,description text,changes text,issues text,platform text,spec text,screen text,released text,uploaded text default CURRENT_TIMESTAMP,plays integer default 0,downloads integer default 0);
 create unique index if not exists latest on releases(game) where instr(labels,',LATEST,')>0;
 create table if not exists labels(name text primary key,color text,info text default '',hidden int default 0);
@@ -55,6 +56,30 @@ def seed():
                     hashlib.sha256(content).hexdigest(),
                 )
             run("insert into settings values('seed','1')")
+        if not setting("covers_v1"):
+            descriptions = {
+                "jojo-chess.html": "Шахматы со стендами. Играйте вдвоём или бросьте вызов компьютеру.",
+                "night_guard.html": "Защитите базу ночью, вызывая поддержку с воздуха.",
+                "odyssey9.html": "29 августа 2011 года. Запись с камеры OdysseyCam, патронов в обрез.",
+                "Phantom_Fists_3D.html": "Выберите стенд и продержитесь на трёхмерной арене.",
+            }
+            for file, desc in descriptions.items():
+                digest = hashlib.sha256(
+                    (root / "games" / file).read_bytes()
+                ).hexdigest()
+                url = "/ads/" + file + ".jpg"
+                run(
+                    "update games set cover=case when cover='' then ? else cover end,description=case when description='Оригинал из IgriOnlain' then ? else description end where id in (select game from releases where digest=? and name='Classic Edition')",
+                    url,
+                    desc,
+                    digest,
+                )
+                run(
+                    "update releases set screen=? where digest=? and name='Classic Edition' and screen=''",
+                    url,
+                    digest,
+                )
+            run("insert into settings values('covers_v1','1')")
         g.db.commit()
         g.db.close()
 
@@ -209,6 +234,18 @@ def game_page(gid):
         for x in vs
         if not request.args.get("tag") or request.args["tag"] in x["labels"].split(",")
     ]
+    from difflib import unified_diff
+
+    other = next((x for x in vs if x["id"] == request.args.get("other")), None)
+    diff = (
+        list(
+            unified_diff(
+                v["changes"].splitlines(), other["changes"].splitlines(), lineterm=""
+            )
+        )
+        if other
+        else []
+    )
     return page(
         game["title"],
         """
@@ -216,7 +253,7 @@ def game_page(gid):
 <h2>Выберите диск</h2><select onchange="location.search='?v='+this.value">{% for x in vs %}<option value="{{x.id}}" {% if x.id==v.id %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select>
 {% for key in v.labels.split(',') if key in labels %}<b title="{{labels[key].info}}" style="background:{{labels[key].color}};color:white;text-shadow:1px 1px black;padding:3px">{{key}}</b> {% endfor %}
 <article>{{v.description}}<p>Релиз {{v.released}} • Залито {{v.uploaded}}<p>{{v.platform}} • {{v.spec}}
-{% if v.screen %}<p><img src="{{v.screen}}">{% endif %}
+<p>{% for src in shots if src %}<a href="{{src}}" target=_blank rel=noopener><img width=260 loading=lazy alt="Снимок {{loop.index}}" src="{{src}}"></a>{% endfor %}
 <p>{% if v.entry %}<a href="/play/{{v.id}}" target=player>► ИГРАТЬ ({{v.plays}})</a> | {% endif %}<a href="/download/{{v.id}}">Скачать ({{v.downloads}})</a>
 {% if v.digest %}{{v.size}} байт • SHA256 {{v.digest}}{% endif %}
 <p><button onclick="navigator.clipboard.writeText(this.dataset.url).then(()=>this.textContent='Скопировано!',()=>prompt('Ссылка',this.dataset.url))" data-url="{{request.base_url}}?v={{v.id}}">Копировать ссылку</button>
@@ -224,13 +261,20 @@ def game_page(gid):
 Баги: {{v.issues}}</pre></article>
 {% if v.entry %}<iframe title="Игра" name=player width="100%" height=480 allowfullscreen sandbox="allow-scripts allow-pointer-lock allow-modals" style="display:none"></iframe><script>document.querySelector('a[target]').onclick=()=>document.querySelector('iframe').style.display='block'</script>{% endif %}
 <a href="/forum?game={{game.id}}">Обсуждение игры</a> | <a href="/forum?game={{game.id}}&v={{v.id}}">Форум версии и баги</a>
-<h2>Архив и сравнение</h2><form><input type=hidden name=v value="{{v.id}}"><select name=tag><option value="">Все метки</option>{% for k in labels %}<option {% if request.args.tag==k %}selected{% endif %}>{{k}}</option>{% endfor %}</select><label><input type=checkbox name=asc {% if request.args.asc %}checked{% endif %}>Сначала старые</label><button>Показать</button></form>
+<h2>Архив и сравнение</h2>
+{% if vs|length>1 %}<form><input type=hidden name=v value="{{v.id}}">Сравнить {{v.name}} с <select name=other>{% for x in vs if x.id!=v.id %}<option value="{{x.id}}" {% if x.id==request.args.other %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select><button>Сравнить</button></form>{% endif %}
+{% if other %}<article><strong>{{v.name}} → {{other.name}}</strong><pre>{% for line in diff %}<span style="color:{{'green' if line.startswith('+') else 'maroon' if line.startswith('-') else 'black'}}">{{line}}</span>{{newline}}{% endfor %}</pre>Размеры в байтах {{v.size}} → {{other.size}}<p>Известные ошибки {{v.issues or '—'}} → {{other.issues or '—'}}</article>{% endif %}<form><input type=hidden name=v value="{{v.id}}"><select name=tag><option value="">Все метки</option>{% for k in labels %}<option {% if request.args.tag==k %}selected{% endif %}>{{k}}</option>{% endfor %}</select><label><input type=checkbox name=asc {% if request.args.asc %}checked{% endif %}>Сначала старые</label><button>Показать</button></form>
 {% for x in archive %}<article><a href="?v={{x.id}}">{{x.released}} • {{x.name}}</a> {% if x.entry %}<a href="/play/{{x.id}}">Запуск</a>{% endif %} <a href="/download/{{x.id}}">Скачать</a><pre>{{x.changes}}</pre></article>{% endfor %}
 <h2>Отзывы</h2>{% if g.user %}<form method=post><button name=fav>★ Добавить / убрать из избранного</button></form><form method=post><input type=number min=1 max=5 name=stars value=5> из 5<textarea name=body></textarea><button>Оставить отзыв</button></form>{% else %}<a href=/auth>Войти для оценки</a>{% endif %}
 {% for r in reviews %}<article>{{r.name}} ★{{r.stars}} {{r.body}}</article>{% endfor %}""",
         game=game,
         v=v,
         vs=vs,
+        shots=[v["screen"]]
+        + [r[0] for r in run("select src from gallery where release=?", v["id"])],
+        other=other,
+        diff=diff or ["Списки изменений совпадают"],
+        newline=chr(10),
         updated=max(x["uploaded"] for x in vs),
         archive=sorted(
             archive, key=lambda x: x["released"], reverse=not request.args.get("asc")

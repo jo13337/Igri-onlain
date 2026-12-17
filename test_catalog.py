@@ -9,6 +9,9 @@ class Catalog(Site):
         self.assertGreaterEqual(len(rows), 4)
         for row in rows[:4]:
             self.assertEqual(self.c.get(row["details"]).status_code, 200)
+            self.assertEqual(
+                self.c.get(row["thumb"], buffered=True).mimetype, "image/jpeg"
+            )
             res = self.c.get(row["file"], follow_redirects=True, buffered=True)
             self.assertIn("sandbox", res.headers["Content-Security-Policy"])
             self.assertEqual(

@@ -47,6 +47,8 @@ class Editor(t.Site):
         old, new = db.execute(
             "select * from releases where game=? order by rowid", (gid,)
         ).fetchall()
+        compare = self.c.get("/game/" + gid + "?v=" + old["id"] + "&other=" + new["id"])
+        self.assertIn("Списки изменений совпадают", compare.text)
         self.assertNotIn("LATEST", old["labels"])
         self.assertIn("LATEST", new["labels"])
         self.assertEqual(
