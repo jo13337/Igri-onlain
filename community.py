@@ -58,6 +58,7 @@ def check(text):
         abort(413)
     if g.user and g.user["muted"] > time.time():
         abort(403, "Вам временно выдали режим читателя.")
+    strict = setting("strict", "normal")
     plain = norm(text)
     for word in setting("exceptions").splitlines():
         plain = plain.replace(norm(word), "")
@@ -65,6 +66,10 @@ def check(text):
         "хуй хуя хуе хуйло пизд пізд бляд блять бляхаёб їбат ебать ёб твоюмать сука fuck shit bitch pizd blyat huy khuy hui suka ебан йоб довбойоб".split()
         + setting("words").splitlines()
     )
+    if strict == "high":
+        words += ["дурень", "идиот", "idiot", "дебіл", "дебил"]
+    if strict == "custom":
+        words = setting("words").splitlines()
     if any(norm(w) and norm(w) in plain for w in words):
         if g.user:
             user = member()
@@ -214,7 +219,16 @@ def forum():
     )
 
 
-draft = """{% if g.user %}<script>const box=document.querySelector('#draft'),key='draft{{g.user.id}}'+location.pathname+location.search;if(box){box.value=localStorage.getItem(key)||'';box.oninput=()=>localStorage.setItem(key,box.value);box.form.onsubmit=()=>localStorage.removeItem(key)}</script>{% endif %}"""
+draft = """{% if g.user %}<script>const box=document.querySelector('#draft'),key='draft{{g.user.id}}'+location.pathname+location.search;if(box){box.value=localStorage.getItem(key)||'';box.oninput=()=>localStorage.setItem(key,box.value);box.form.onsubmit=async e=>{
+ e.preventDefault();
+ const submit=e.submitter, data=new FormData(box.form,submit);
+ if(submit)submit.disabled=true;
+ try{
+ const r=await fetch(box.form.getAttribute("action")||location.href,{method:'POST',body:data});
+ if(r.ok && r.redirected){localStorage.removeItem(key);location.assign(r.url);return}
+ alert(new DOMParser().parseFromString(await r.text(),'text/html').body.innerText)
+ }catch{alert('Обрыв связи, черновик сохранён')}finally{if(submit)submit.disabled=false}
+}}</script>{% endif %}"""
 
 
 @app.route("/topic/<int:tid>", methods=["GET", "POST"])
@@ -226,6 +240,21 @@ def thread(tid):
     if request.method == "POST":
         user = member()
         action = field("action")
+        if action == "bulk":
+            if not g.mod:
+                abort(403)
+            op = field("op")
+            ids = request.form.getlist("ids")
+            if not 1 <= len(ids) <= 20 or op not in ("clear", "hide", "show"):
+                abort(400)
+            for pid in ids:
+                need("select id from posts where topic=? and id=?", tid, pid)
+                if op == "clear":
+                    run("update posts set reported=0 where id=?", pid)
+                else:
+                    run("update posts set deleted=? where id=?", op == "hide", pid)
+                audit(op + " post " + pid)
+            return redirect(request.full_path)
         if action == "manage" and not g.mod:
             abort(403)
         if action == "manage" and g.mod:
@@ -298,6 +327,10 @@ def thread(tid):
             if g.mod:
                 audit(action + " post " + str(pid))
         return redirect(request.path)
+    offset = max(0, min(request.args.get("page", 1, type=int) - 1, 1000000))
+    total = one(
+        "select count(*) from posts where topic=? and (deleted=0 or ?)", tid, g.mod
+    )[0]
     run("update topics set views=views+1 where id=?", tid)
     return page(
         t["title"],
@@ -307,14 +340,18 @@ def thread(tid):
 {% if g.mod %}<details><summary>Модерация</summary><details><summary>История правок</summary>{% for h in edits %}<article>№{{h.post}} • {{h.stamp}} • редактор {{h.name}}<pre>{{h.body}}</pre></article>{% endfor %}</details><form method=post><input name=title value="{{t.title}}"><select name=section>{% for x in sections %}<option {% if t.section==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select>
 {% for k in ['pin','locked','archived'] %}<label><input type=checkbox name={{k}} {% if t[k] %}checked{% endif %}>{{k}}</label>{% endfor %}
 {% if t.status %}<select name=status>{% for x in statuses %}<option {% if t.status==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select>Исправлено в <select name=fix><option value="">—</option>{% for x in vs %}<option value="{{x.id}}" {% if t.fix==x.id %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select>{% endif %}<button name=action value=manage>Применить</button></form></details>{% endif %}
-{% for p in posts %}<article><a href="/user/{{p.author}}">{{p.name}}</a> • {{p.stamp}} {{'Удалено' if p.deleted else ''}} ★{{p.likes}}<pre>{{p.body}}</pre>
+<p>{% if offset %}<a href="?page={{offset}}">← Раньше</a>{% endif %} Страница {{offset+1}} • {{total}} сообщений {% if total>(offset+1)*20 %}<a href="?page={{offset+2}}">Дальше →</a>{% endif %}
+{% if g.mod %}<form method=post><input name=action type=hidden value=bulk><select name=op><option value=hide>Скрыть</option><option value=show>Вернуть</option><option value=clear>Закрыть жалобы</option></select><button onclick="return confirm('Применить ко всем выбранным?')">Выполнить</button>{% for p in posts %}<label><input type=checkbox name=ids value="{{p.id}}">№{{p.id}}</label>{% endfor %}</form>{% endif %}
+{% for p in posts %}<article>№{{p.id}} <a href="/user/{{p.author}}">{{p.name}}</a> • {{p.stamp}} {{'Удалено' if p.deleted else ''}} ★{{p.likes}}<pre>{{p.body}}</pre>
 {% if g.user %}<form method=post><input type=hidden name=pid value="{{p.id}}"><button name=action value=like>+1</button><button name=action value=report>Жалоба</button>
-{% if not t.locked or g.mod %}<button type=button onclick="const b=document.getElementById('draft');b.value+='@{{p.name}} > '+this.closest('article').querySelector('pre').textContent+'\\n';b.focus()">Цитата</button>{% endif %}
+{% if not t.locked or g.mod %}<button type=button onclick="const b=document.getElementById('draft');b.value+='@{{p.name}} > '+this.closest('article').querySelector('pre').textContent+'\\n';b.dispatchEvent(new Event('input'));b.focus()">Цитата</button>{% endif %}
 {% if g.mod %}{% for a in ['warn','mute','unmute','clear'] %}<button name=action value="{{a}}">{{a}}</button>{% endfor %}{% endif %}
 {% if g.mod or p.author==g.user.id and not t.locked %}<details><summary>Правка</summary><textarea name=body>{{p.body}}</textarea><button name=action value=edit>Изменить</button><button name=action value=delete onclick="return confirm('Точно?')">Удалить / вернуть</button></details>{% endif %}</form>{% endif %}</article>{% endfor %}
 {% if g.user and (not t.locked or g.mod) %}<form method=post><textarea id=draft name=body required></textarea><button name=action value=reply>Ответить</button></form>{% endif %}"""
         + draft,
         t=t,
+        offset=offset,
+        total=total,
         game=one("select * from games where id=?", t["game"]),
         version=one("select * from releases where id=?", t["version"]),
         sections=sections,
@@ -329,10 +366,11 @@ def thread(tid):
         statuses=statuses,
         vs=listing(t["game"]),
         posts=run(
-            "select p.*,name,(select count(*) from likes where post=p.id) likes from posts p join users on users.id=author where topic=? and (deleted=0 or ?)",
+            "select p.*,name,(select count(*) from likes where post=p.id) likes from posts p join users on users.id=author where topic=? and (deleted=0 or ?) order by p.id limit 20 offset ?",
             tid,
             g.mod,
-        ),
+            offset * 20,
+        ).fetchall(),
     )
 
 

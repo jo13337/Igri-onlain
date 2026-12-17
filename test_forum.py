@@ -42,6 +42,23 @@ class Forum(t.Site):
             302,
         )
         self.assertIn("FIXED", self.c.get(r.location).text)
+        tid = int(r.location.split("/")[-1])
+        user = db.execute("select id from users where name=?", (name,)).fetchone()[0]
+        db.executemany(
+            "insert into posts(topic,author,body) values(?,?,?)",
+            [(tid, user, "row-" + str(i)) for i in range(22)],
+        )
+        db.commit()
+        self.assertIn("row-21", self.c.get(r.location + "?page=2").text)
+        pid = str(
+            db.execute("select max(id) from posts where topic=?", (tid,)).fetchone()[0]
+        )
+        self.assertEqual(
+            self.post(r.location, action="bulk", op="hide", ids=pid).status_code, 302
+        )
+        self.assertEqual(
+            db.execute("select deleted from posts where id=?", (pid,)).fetchone()[0], 1
+        )
         for word in ["f.u uCk", "х у\u200bй", "п1здa"]:
             self.assertEqual(
                 self.post(r.location, action="reply", body=word).status_code, 400
