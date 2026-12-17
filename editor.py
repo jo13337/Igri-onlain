@@ -322,24 +322,24 @@ def admin():
         """
 {% if g.mod %}<a href=/forum>Модерация на форуме</a>{% endif %}
 {% if g.admin %}<a href="/admin/site">Меню, новости, статистика, блокировки и копии</a> • Свободно {{space}} МБ
-<details><summary>Website v0.4.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
+<details><summary>IgriOnlain v1.0.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
 {{tags}}</pre></details>
 {% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
-<details><summary>Настройки и словарь (одно слово на строку)</summary>Подразделы в sections вводите через /, например Игры/Шахматы. После удаления строки старые темы остаются в общем списке.<form method=post>
+<details><summary>Настройки и словарь (одно слово на строку)</summary>Подразделы в поле «Разделы» вводите через /, например Игры/Шахматы. После удаления строки старые темы остаются в общем списке.<form method=post>
 {% for key,title in [('closed','Отключить регистрацию'),('maintenance','Ремонт'),('forumoff','Выключить форум')] %}<label><input type=checkbox name={{key}} {% if setting(key) %}checked{% endif %}>{{title}}</label>{% endfor %}
 <p>Чёрный список ников для регистрации, по одному в строке. Служебные имена запрещены всегда.<textarea name=reserved_names>{{setting('reserved_names')}}</textarea>Строгость <select name=strict>{% for val,label in [('normal','Обычная'),('high','Строгая'),('custom','Только мой словарь')] %}<option value={{val}} {% if setting('strict')==val %}selected{% endif %}>{{label}}</option>{% endfor %}</select>
-{% for k in ['title','announcement','welcome','news','slogans','sections','words','exceptions'] %}{{k}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
+{% for k in ['title','announcement','welcome','news','slogans','sections','words','exceptions'] %}{{ {'title':'Название вкладки','announcement':'Объявление','welcome':'Приветствие','news':'Новости','slogans':'Случайные надписи','sections':'Разделы','words':'Запрещённые слова','exceptions':'Исключения'}[k]}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
 {% if g.user.role=='Owner' %}<details><summary>Назначение ролей</summary><form method=post><input name=name placeholder=Ник required><select name=role>{% for r in ['User','Moderator','Admin','Developer','Banned'] %}<option>{{r}}</option>{% endfor %}</select><button name=action value=role onclick="return confirm('Сменить права?')">Назначить</button></form></details>{% endif %}
 <details><summary>Добавить или изменить метку по имени</summary><form method=post><input required name=name><input type=color name=color><input name=info placeholder=Описание><label><input name=hidden type=checkbox>Скрыть</label><button name=action value=label>Записать</button></form></details>
 <a href=/admin>+ Новая игра</a>{% endif %}
-{% for x in games %}<p><a href="?game={{x.id}}">{{x.title}}</a> {{x.state}}{% endfor %}
+{% for x in games %}<p><a href="?game={{x.id}}">{{x.title}}</a> {{states[x.state]}}{% endfor %}
 {% if game or g.admin %}<h2>{{game.title or 'Новая игра'}}</h2>
 <form method=post><input type=hidden name=gid value="{{game.id}}">
 {% for k,t in [('title','Название'),('cat','Категория'),('author','Автор'),('position','Порядок'),('developer','Ник разработчика')] %}<label>{{t}}<input name="{{k}}" value="{{game[k]}}"></label>{% endfor %}
 <textarea name=description placeholder=Описание>{{game.description}}</textarea>Обложка<input type=file name=cover>
-<select name=state>{% for state in ['draft','published','archive','deleted'] %}<option {% if game.state==state %}selected{% endif %}>{{state}}</option>{% endfor %}</select><button name=action value=game onclick="return confirm('Сохранить игру?')">Сохранить игру</button></form>{% endif %}
+<select name=state>{% for state in ['draft','published','archive','deleted'] %}<option value="{{state}}" {% if game.state==state %}selected{% endif %}>{{states[state]}}</option>{% endfor %}</select><button name=action value=game onclick="return confirm('Сохранить игру?')">Сохранить игру</button></form>{% endif %}
 {% if game %}<a href="?game={{game.id}}">+ Новая версия</a>
-{% for x in vs %}<article>{{x.name}} {{x.state}} {{x.labels}} • запусков {{x.plays}}, скачано {{x.downloads}}
+{% for x in vs %}<article>{{x.name}} {{states[x.state]}} {{x.labels}} • запусков {{x.plays}}, скачано {{x.downloads}}
 <a href="?game={{game.id}}&edit={{x.id}}">Изменить / откатить</a> | <a href="?game={{game.id}}&edit={{x.id}}&copy=1">Копировать настройки</a> {% if x.entry %}<a target=_blank href="/player/{{x.id}}">Проверить</a>{% endif %}</article>{% endfor %}
 <h2>Запись дискеты</h2><form method=post id=upload><input type=hidden name=gid value="{{game.id}}">
 {% if v and not request.args.copy %}<input type=hidden name=vid value="{{v.id}}">{% else %}
@@ -348,10 +348,16 @@ def admin():
 {% for k,t in [('description','Описание'),('changes','Изменения'),('issues','Ошибки'),('spec','Требования'),('platform','Платформы')] %}{{t}}<textarea name={{k}}>{{v[k]}}</textarea>{% endfor %}
 Скриншот<input type=file name=screen>Ещё снимки <input type=file multiple name=gallery accept="image/jpeg,image/png,image/webp"><p>
 {% for l in labels %}<label><input type=checkbox name=labels value="{{l.name}}" {% if v and l.name in v.labels.split(',') %}checked{% endif %}>{{l.name}}</label> {% endfor %}
-<p><select name=state>{% for state in ['draft','published','archive'] %}<option {% if v.state==state and not request.args.copy %}selected{% endif %}>{{state}}</option>{% endfor %}</select>
+<p><select name=state>{% for state in ['draft','published','archive'] %}<option value="{{state}}" {% if v.state==state and not request.args.copy %}selected{% endif %}>{{states[state]}}</option>{% endfor %}</select>
 <label><input type=checkbox name=main>Основная (при отсутствии LATEST)</label><input type=hidden name=action value=release><button>Сохранить версию</button><progress value=0 max=100></progress></form>
 <script>const form=document.querySelector('#upload');form.onsubmit=e=>{e.preventDefault();if(!confirm('Записать версию?'))return;const x=new XMLHttpRequest();x.open('POST','/admin');x.upload.onprogress=e=>form.querySelector('progress').value=100*e.loaded/e.total;x.onload=()=>{if(x.status===200)location.href=x.responseURL;else alert(new DOMParser().parseFromString(x.responseText,'text/html').body.innerText)};x.onerror=()=>alert('Обрыв связи');x.send(new FormData(form))}</script>{% endif %}
 {% if g.mod %}<details><summary>Журнал</summary>{% for x in logs %}<p>{{x.stamp}} {{x.actor}} {{x.event}}{% endfor %}</details>{% endif %}""",
+        states=dict(
+            published="Опубликовано",
+            archive="В архиве",
+            draft="Черновик",
+            deleted="Удалено",
+        ),
         revision=revision,
         started=started,
         changes=(
