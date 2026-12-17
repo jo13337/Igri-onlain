@@ -1,5 +1,5 @@
 from core import app, os, uid, root, data
-import catalog, editor, community, hub, desk
+import catalog, editor, community, hub, desk, library
 
 if __name__ == "__main__":
     from waitress import create_server

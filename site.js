@@ -59,6 +59,28 @@ var favs = load("io_favs", []);
 GAMES.forEach(function (g, i) { g._i = i; });
 $("total-games").textContent = GAMES.length;
 
+var cloud = null;
+function syncLibrary(op, game, score) {
+  var options = {};
+  if (op) {
+    options.method = "POST";
+    options.body = new URLSearchParams({csrf:cloud.csrf, op:op, gid:game ? game.gid : "", score:score || ""});
+  }
+  return fetch("/library",options).then(function(r) {
+    if(!r.ok) throw Error();
+    return r.json();
+  }).then(function(data) {
+    if(data.guest) return;
+    cloud = data;
+    favs = []; ratings = {};
+    GAMES.forEach(function(item) {
+      if(data.favorites.includes(item.gid)) favs.push(item.id);
+      if(data.ratings[item.gid]) ratings[item.id] = data.ratings[item.gid];
+    });
+    renderAll(); playerFavLabel();
+  }).catch(function(){ if(op) alert("Не записалось. Проверь связь и вход."); });
+}
+if (location.protocol !== "file:") syncLibrary();
 function avgRating(g) { return ratings[g.id] || 0; }
 function getGame(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; }
 
@@ -117,6 +139,7 @@ function playerFavLabel() {
 }
 $("player-fav").onclick = function () {
   if (!currentGame) return;
+  if (cloud) return syncLibrary("fav",currentGame);
   var k = favs.indexOf(currentGame.id);
   if (k >= 0) favs.splice(k, 1); else favs.push(currentGame.id);
   save("io_favs", favs);
@@ -164,7 +187,7 @@ function card(g, small) {
         st.setAttribute("role", "button");
         st.tabIndex = 0;
         st.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); st.onclick(); } };
-        st.onclick = function () { ratings[g.id] = s; save("io_ratings", ratings); renderAll(); };
+        st.onclick = function () { if(cloud) return syncLibrary("rate",g,s); ratings[g.id] = s; save("io_ratings", ratings); renderAll(); };
         stars.appendChild(st);
       })(s);
     }
@@ -179,6 +202,7 @@ function card(g, small) {
   fb.href = "#";
   fb.onclick = function (e) {
     e.preventDefault();
+    if (cloud) return syncLibrary("fav",g);
     var k = favs.indexOf(g.id);
     if (k >= 0) favs.splice(k, 1); else favs.push(g.id);
     save("io_favs", favs);
@@ -345,12 +369,12 @@ $("btn-reset").onclick = function () {
   goHome();
 };
 $("btn-clear-favs").onclick = function () {
-  if (confirm("Очистить избранное?")) { favs = []; save("io_favs", favs); renderAll(); }
+  if (confirm("Очистить избранное?")) { if(cloud) return syncLibrary("clear"); favs = []; save("io_favs", favs); renderAll(); }
 };
 $("btn-reset-stats").onclick = function () {
   if (confirm("Сбросить запуски и оценки?")) {
-    plays = {}; ratings = {};
-    save("io_plays", plays); save("io_ratings", ratings);
+    plays = {}; if (!cloud) ratings = {};
+    save("io_plays", plays); if (!cloud) save("io_ratings", ratings);
     renderAll();
   }
 };

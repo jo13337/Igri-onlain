@@ -132,6 +132,7 @@ def catalog():
                     ]
                     else game["id"]
                 ),
+                gid=game["id"],
                 title=game["title"],
                 cat=game["cat"],
                 desc=game["description"],
@@ -162,6 +163,12 @@ def action(vid):
     if request.path.startswith("/play"):
         if not v["entry"]:
             abort(404)
+        if g.user:
+            run(
+                "insert into library(user,game) values(?,?) on conflict(user,game) do update set stamp=CURRENT_TIMESTAMP",
+                member(),
+                game["id"],
+            )
         run("update releases set plays=plays+1 where id=?", vid)
         return redirect("/build/" + vid + "/" + v["entry"])
     run("update releases set downloads=downloads+1 where id=?", vid)

@@ -331,7 +331,7 @@ def auth():
 <form method=post>Аватар <input type=file name=avatar>Статус и о себе<textarea name=bio>{{g.user.bio}}</textarea><label><input type=checkbox name=private {% if g.user.private %}checked{% endif %}>Закрытый профиль</label>
 <details><summary>Сменить пароль</summary><input type=password name=old placeholder=Старый><input type=password name=pw placeholder=Новый></details>
 <button name=action value=profile>Сохранить</button></form><form method=post><button name=action value=out>Выход</button></form>
-<a href="/user/{{g.user.id}}">Профиль</a><h2>Недавно открывал</h2>{% for item in recent %}<p>{{"★" if item.fav else ""}} <a href="/game/{{item.id}}">{{item.title}}</a> {{item.stamp}}{% endfor %}<h2>Уведомления</h2>{% for n in notes %}<p>{{n.stamp}} {{n.body}}{% endfor %}""",
+<a href="/user/{{g.user.id}}">Профиль</a> • <a href=/activity>Значки и история</a><h2>Недавно открывал</h2>{% for item in recent %}<p>{{"★" if item.fav else ""}} <a href="/game/{{item.id}}">{{item.title}}</a> {{item.stamp}}{% endfor %}<h2>Уведомления</h2>{% for n in notes %}<p>{{n.stamp}} {{n.body}}{% endfor %}""",
         recent=run(
             "select games.*,fav,stamp from library join games on game=games.id where user=? and state='published' order by fav desc,stamp desc limit 100",
             member(),
