@@ -10,3 +10,5 @@ backups/
 *.zip
 *.pid
 *.bak
+.stop
+.*.lock

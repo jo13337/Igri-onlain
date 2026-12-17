@@ -108,7 +108,7 @@ def before():
     g.user = None
     g.admin = g.mod = False
     g.csrf = ""
-    if request.endpoint in ("asset", "build", "picture"):
+    if request.endpoint in ("asset", "build", "picture", "health", "ads"):
         return
     now = int(time.time())
     g.token = hashlib.sha256(request.cookies.get("sid", "").encode()).hexdigest()
