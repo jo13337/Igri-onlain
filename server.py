@@ -1,5 +1,5 @@
 from core import app, os, uid
-import catalog, editor
+import catalog, editor, community
 
 if __name__ == "__main__":
     from waitress import serve
