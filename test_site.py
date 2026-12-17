@@ -17,6 +17,11 @@ class Site(unittest.TestCase):
     def post(self, path, **fields):
         return self.c.post(path, data=dict(csrf=self.key, **fields))
 
+    def test_museum(self):
+        self.assertIn("classic.css", self.c.get("/?design=classic").text)
+        self.assertNotIn("Домашняя страничка,", self.c.get("/classic.css").text)
+        self.assertIn("Модем", self.c.get("/dial-up").text)
+
     def test_auth(self):
         self.assertEqual(self.c.post("/auth").status_code, 403)
         cred = dict(name=s.uid(), pw=s.uid())

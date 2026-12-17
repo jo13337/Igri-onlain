@@ -94,6 +94,10 @@ function lastPlayed(g) {
 }
 lastPlayed(getGame(prefs.lastGame));
 var tips = ["Разогнали мышку до 120 км/ч.", "Лишние пиксели удалены.", "Скачано 2 кг оперативной памяти.", "Дальше только с горки."];
+var secretClicks = 0;
+$("logo1").addEventListener("click",function(){
+  if (++secretClicks===5) location.href="/dial-up";
+});
 var step = 0;
 $("turbo").onclick = function () {
   $("support").textContent = tips[step++ % tips.length];

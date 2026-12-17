@@ -275,11 +275,30 @@ def health():
 @app.get("/index.html")
 def home():
     run("insert into settings values('visits',1) on conflict(k) do update set v=v+1")
+    if request.args.get("design") == "classic":
+        return (
+            (root / "index.html")
+            .read_text("utf8")
+            .replace('href="style.css"', 'href="/classic.css"')
+            .replace(
+                "<body>",
+                '<body><center><a style="color:white;background:navy" href="/">Вернуться из 2008 года</a></center>',
+            )
+        )
     return send_from_directory(root, "index.html")
 
 
 @app.get("/<name>")
 def asset(name):
+    if name == "classic.css":
+        from flask import Response
+
+        original = (
+            (root / "style.css").read_text("utf8").split("/* Домашняя страничка,")[0]
+        )
+        return Response(
+            original + "\n.win{display:none} #wrap{max-width:100%}", mimetype="text/css"
+        )
     if name not in ["config.js", "site.js", "style.css"]:
         abort(404)
     return send_from_directory(root, name)

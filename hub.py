@@ -17,6 +17,7 @@ def club():
 <h2>Любимые игры народа</h2>{% for x in poll %}<p><a href="/game/{{x.id}}">{{x.title}}</a> ★{{x.score}} ({{x.n}} голосов){% else %}Голосуй на странице игры.{% endfor %}
 <h2>Лаборатория • наденьте каску</h2>{% for x in lab %}<p><a href="/game/{{x.game}}?v={{x.id}}">{{x.title}} — {{x.name}}</a>{% else %}Сегодня без взрывов.{% endfor %}
 <h2>Кладбище игр</h2>{% for x in dead %}<p>† {{x.title}}{% else %}Все живы!{% endfor %}
+<h2>Музей дизайна</h2><a href="/?design=classic">Оформление 2008 года</a> | <a href="/">Звёзды и окошки</a>
 <details><summary>Летопись сайта</summary><pre>{{changes}}</pre></details>""",
         q=q,
         games=run(
@@ -42,4 +43,17 @@ def club():
             if (root / "CHANGELOG.md").exists()
             else ""
         ),
+    )
+
+
+@app.get("/dial-up")
+def modem():
+    return page(
+        "Модем поймал НЛО",
+        """<pre>   .-------.
+  /  o   o  &#92;
+==|  56 К   |==
+   '-------'
+   /   |   &#92;</pre><p>Вы пять раз нажали на логотип. Больше так не делайте. Модем думает, что ему звонят.</p>
+<a href="/?design=classic">Перезвонить в 2008 год</a>""",
     )
