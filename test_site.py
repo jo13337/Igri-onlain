@@ -17,6 +17,8 @@ class Site(unittest.TestCase):
     def post(self, path, **fields):
         return self.c.post(path, data=dict(csrf=self.key, **fields))
 
+
+class Basics(Site):
     def test_museum(self):
         self.assertIn("classic.css", self.c.get("/?design=classic").text)
         self.assertNotIn("Домашняя страничка,", self.c.get("/classic.css").text)

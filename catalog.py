@@ -108,6 +108,7 @@ def versions(game):
 
 @app.get("/games-list.js")
 def catalog():
+    originals = dict(run("select game,file from originals"))
     rows = []
     for game in run(
         "select * from games where state='published' order by id in (select game from featured) desc,position,rowid"
@@ -120,18 +121,7 @@ def catalog():
         special = not v["entry"] or ",BROKEN," in v["labels"]
         rows.append(
             dict(
-                id=(
-                    v["filename"]
-                    if ",CLASSIC," in v["labels"]
-                    and v["filename"]
-                    in [
-                        "jojo-chess.html",
-                        "night_guard.html",
-                        "odyssey9.html",
-                        "Phantom_Fists_3D.html",
-                    ]
-                    else game["id"]
-                ),
+                id=originals.get(game["id"], game["id"]),
                 gid=game["id"],
                 title=game["title"],
                 cat=game["cat"],
@@ -285,7 +275,7 @@ def game_page(gid):
 {% if game.cover %}<img width=200 src="{{game.cover}}">{% endif %} {{game.description}} <p>{{game.cat}} • {{game.author or 'Автор не указан'}} • Добавлено {{game.created}} • Обновлено {{updated}}
 <h2>Выберите диск</h2><select onchange="location.search='?v='+this.value">{% for x in vs %}<option value="{{x.id}}" {% if x.id==v.id %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select>
 {% for key in v.labels.split(',') if key in labels %}<b title="{{labels[key].info}}" style="background:{{labels[key].color}};color:white;text-shadow:1px 1px black;padding:3px">{{key}}</b> {% endfor %}
-<article>{{v.description}}<p>Релиз {{v.released}} • Залито {{v.uploaded}}<p>{{v.platform}} • {{v.spec}}
+<article>{{v.description}}<p>{{"Публикация в репозитории" if original else "Релиз"}} {{v.released}} • Залито {{v.uploaded}}<p>{{v.platform}} • {{v.spec}}
 <p>{% for src in shots if src %}<a href="{{src}}" target=_blank rel=noopener><img width=260 loading=lazy alt="Снимок {{loop.index}}" src="{{src}}"></a>{% endfor %}
 <p>{% if v.entry %}<a href="/player/{{v.id}}" target=player>► ИГРАТЬ ({{v.plays}})</a> | {% endif %}<a href="/download/{{v.id}}">Скачать ({{v.downloads}})</a>
 {% if v.digest %}{{v.size}} байт • SHA256 {{v.digest}}{% endif %}
@@ -303,6 +293,10 @@ def game_page(gid):
         game=game,
         v=v,
         vs=vs,
+        original=one(
+            "select 1 from originals where game=? and file=?", gid, v["filename"]
+        )
+        and v["name"] == "Classic Edition",
         shots=[v["screen"]]
         + [r[0] for r in run("select src from gallery where release=?", v["id"])],
         other=other,

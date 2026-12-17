@@ -22,6 +22,21 @@ class Catalog(Site):
             count + 15,
         )
 
+    def test_migrations(self):
+        from migrations import migrate, connect
+
+        migrate()
+        migrate()
+        db = connect()
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("select count(*) from migrations").fetchone()[0], 2)
+        self.assertEqual(
+            db.execute(
+                "select count(*) from originals o join releases r on o.game=r.game where released='2026-12-12'"
+            ).fetchone()[0],
+            4,
+        )
+
     def test_catalog(self):
         import json, hashlib
 

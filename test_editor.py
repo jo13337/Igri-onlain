@@ -117,3 +117,23 @@ class Editor(t.Site):
             302,
         )
         self.assertIn("ARCADE", guest.get("/game/" + gid).text)
+        args.update(labels=["BROKEN", "LATEST", "STABLE"])
+        self.assertEqual(
+            self.post("/admin", **args, name="ZIP", vid=vid).status_code, 400
+        )
+        args.update(labels=["BROKEN"])
+        self.assertEqual(
+            self.post("/admin", **args, name="ZIP", vid=vid).status_code, 302
+        )
+        for route in ["/player/", "/download/", "/play/"]:
+            self.assertIn("BROKEN", guest.get(route + vid).text)
+        db.execute("update users set role='Developer' where name=?", (name,))
+        db.commit()
+        self.assertEqual(
+            self.post("/admin", **args, name="ZIP", vid=vid).status_code, 403
+        )
+        db.execute("update games set developer=? where id=?", (name, gid))
+        db.commit()
+        self.assertEqual(
+            self.post("/admin", **args, name="ZIP", vid=vid).status_code, 302
+        )
