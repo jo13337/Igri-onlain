@@ -69,6 +69,17 @@ def check():
             control("start")
             online()
             control("start")
+            import http.client
+
+            conn = http.client.HTTPConnection("127.0.0.1", int(env["PORT"]), timeout=8)
+            try:
+                conn.request("GET", "/health")
+                conn.getresponse().read()
+                assert conn.sock is not None
+                control("restart")
+                online()
+            finally:
+                conn.close()
             (instance / "data" / "sentinel").write_text("retain")
             with (source / "CHANGELOG.md").open("a") as f:
                 f.write("integration")

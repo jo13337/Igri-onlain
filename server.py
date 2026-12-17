@@ -7,24 +7,24 @@ migrate()
 
 if __name__ == "__main__":
     from waitress import create_server
-    import threading, time
+    from waitress import wasyncore
     from host import lock, active
 
     with lock("worker"):
         if not active("supervisor"):
             (root / ".stop").unlink(missing_ok=True)
+        sockets = {}
         srv = create_server(
             app,
+            map=sockets,
             host=os.getenv("HOST", "127.0.0.1"),
             port=int(os.getenv("PORT", "8080")),
             max_request_body_size=67108864,
         )
 
-        def shutdown():
-            while not (root / ".stop").exists():
-                time.sleep(0.4)
+        try:
+            while sockets and not (root / ".stop").exists():
+                wasyncore.loop(timeout=0.35, map=sockets, count=1)
+        finally:
             srv.task_dispatcher.shutdown(cancel_pending=False, timeout=20)
-            srv.close()
-
-        threading.Thread(target=shutdown, daemon=True).start()
-        srv.run()
+            wasyncore.close_all(sockets)
