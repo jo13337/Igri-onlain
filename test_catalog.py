@@ -12,5 +12,6 @@ class Catalog(Site):
             res = self.c.get(row["file"], follow_redirects=True, buffered=True)
             self.assertIn("sandbox", res.headers["Content-Security-Policy"])
             self.assertEqual(
-                res.data, self.c.get(row["file"].replace("play", "download"),buffered=True).data
+                res.data,
+                self.c.get(row["file"].replace("play", "download"), buffered=True).data,
             )

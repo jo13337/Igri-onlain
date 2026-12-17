@@ -1,0 +1,67 @@
+import test_site as t, io, zipfile
+from core import connect
+
+
+class Editor(t.Site):
+    def test_versions(self):
+        name = t.s.uid()
+        self.post("/auth", action="register", name=name, pw=t.s.uid())
+        self.token()
+        self.assertEqual(self.c.get("/admin").status_code, 403)
+        db = connect()
+        self.addCleanup(db.close)
+        db.execute("update users set role='Owner' where name=?", (name,))
+        db.commit()
+        self.assertEqual(self.c.get("/admin").status_code, 200)
+        self.assertEqual(
+            self.post(
+                "/admin", action="game", title="Demo", cat="arcade", state="published"
+            ).status_code,
+            302,
+        )
+        gid = db.execute("select id from games where title='Demo'").fetchone()[0]
+        self.assertEqual(self.c.get("/admin?game=" + gid).status_code, 200)
+        self.assertEqual(
+            self.post(
+                "/admin", action="label", name="RETRO", color="#abc123"
+            ).status_code,
+            302,
+        )
+        args = dict(
+            action="release",
+            gid=gid,
+            state="published",
+            released="2026-12-01",
+            labels=["LATEST", "STABLE", "RETRO"],
+        )
+        for title in ["Build 1", "v2"]:
+            self.assertEqual(
+                self.post(
+                    "/admin",
+                    **args,
+                    name=title,
+                    file=(io.BytesIO(title.encode()), "index.html")
+                ).status_code,
+                302,
+            )
+        old, new = db.execute(
+            "select * from releases where game=? order by rowid", (gid,)
+        ).fetchall()
+        self.assertNotIn("LATEST", old["labels"])
+        self.assertIn("LATEST", new["labels"])
+        self.assertEqual(
+            self.post("/admin", **args, name="Build 1", vid=old["id"]).status_code, 302
+        )
+        for v in [old, new]:
+            self.assertEqual(
+                self.c.get("/download/" + v["id"], buffered=True).data,
+                v["name"].encode(),
+            )
+        z = io.BytesIO()
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("../bad", "x")
+        z.seek(0)
+        self.assertEqual(
+            self.post("/admin", **args, name="bad", file=(z, "game.zip")).status_code,
+            400,
+        )
