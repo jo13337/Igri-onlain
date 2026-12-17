@@ -12,3 +12,4 @@ backups/
 *.bak
 .stop
 .*.lock
+.venv314/

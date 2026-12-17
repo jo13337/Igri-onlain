@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-.venv\Scripts\python.exe host.py update
+.venv314\Scripts\python.exe host.py update
 if errorlevel 1 pause

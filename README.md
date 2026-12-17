@@ -4,8 +4,8 @@
 
 ## Первый запуск
 
-1. Установите Python 3.14 x64 (также проверен Python 3.12) с Python Launcher и Git для Windows. Откройте папку проекта и запустите setup.bat. Если .venv уже создана и зависимости установлены, этот шаг можно пропустить.
-2. В PowerShell из папки проекта выполните `.\.venv\Scripts\python.exe create_admin.py`. Введите ник и дважды уникальный пароль длиной 10–200 символов. Ввод пароля невидим.
+1. Установите Python 3.14 x64 (также проверен Python 3.12) с Python Launcher и Git для Windows. Откройте папку проекта и запустите setup.bat. Если .venv314 уже создана и зависимости установлены, этот шаг можно пропустить.
+2. В PowerShell из папки проекта выполните `.\.venv314\Scripts\python.exe create_admin.py`. Введите ник и дважды уникальный пароль длиной 10–200 символов. Ввод пароля невидим.
 3. Запустите start.bat и откройте http://127.0.0.1:8080/ . Войдите через «Кабинет». Управление доступно по /admin.
 4. Для остановки используйте stop.bat. Сохраняйте папки data и backups отдельно от исходников.
 
@@ -13,7 +13,7 @@
 
 ## Проверки
 
-`.\.venv\Scripts\python.exe -m unittest` использует временную БД. Для проверки интерфейса нужны установленный Chrome и `.\.venv\Scripts\python.exe -m pip install playwright`, затем `.\.venv\Scripts\python.exe check_ui.py`. Проверяйте вывод JS ERROR, failed и размеры страницы. Оригинальные игры используют внешние CDN.
+`.\.venv314\Scripts\python.exe -m unittest` использует временную БД. Для проверки интерфейса нужны установленный Chrome и `.\.venv314\Scripts\python.exe -m pip install playwright`, затем `.\.venv314\Scripts\python.exe check_ui.py`. Проверяйте вывод JS ERROR, failed и размеры страницы. Оригинальные игры используют внешние CDN.
 
 ## Файлы
 
