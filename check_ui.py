@@ -28,7 +28,9 @@ with sync_playwright() as pw:
         page.goto(base + url)
         print(url, page.title())
     page.goto(base)
-    for row in page.evaluate("GAMES"):
+    import os
+
+    for row in ([] if os.getenv("FORMS_ONLY") else page.evaluate("GAMES")):
         page.goto(base + row["file"], wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(700)
         canvas = page.frame_locator("iframe").locator("canvas")
@@ -48,5 +50,64 @@ with sync_playwright() as pw:
             canvas.first.wait_for(state="attached")
             assert page.frames[-1].evaluate("localStorage.getItem('test-save')") == "42"
             print("isolated save OK")
+    page.set_default_timeout(7000)
+    page.on("dialog", lambda d: (print(d.message[:250]), d.accept()))
+    page.goto(base + "/auth")
+    page.fill("[name=name]", "Tester")
+    page.fill("[name=pw]", s.uid())
+    page.click("button[value=register]")
+    page.wait_for_selector("button[value=out]")
+    page.goto(base + "/forum")
+    page.fill("[name=title]", "Chrome topic")
+    page.fill("#draft", "Test message")
+    page.click("button:has-text('Создать')")
+    page.wait_for_url("**/topic/*")
+    page.fill("#draft", "f.u.c.k")
+    with page.expect_response(lambda r: r.status == 400):
+        page.click("button[value=reply]")
+    page.reload()
+    assert page.input_value("#draft") == "f.u.c.k"
+    page.fill("#draft", "Clean reply")
+    page.click("button[value=reply]")
+    page.get_by_text("Clean reply", exact=True).first.wait_for()
+    assert page.input_value("#draft") == ""
+    print("registration, rejection, draft and reply OK")
+    from core import connect
+
+    db = connect()
+    db.execute("update users set role='Owner' where name='Tester'")
+    db.commit()
+    db.close()
+    page.goto(base + "/admin")
+    page.fill("input[name=title]", "Browser demo")
+    page.fill("[name=cat]", "Tests")
+    page.select_option("select[name=state]", "published")
+    page.click("button[value=game]")
+    page.wait_for_selector("#upload")
+    page.fill("#upload [name=name]", "Prototype")
+    page.set_input_files(
+        "#upload [name=file]",
+        dict(
+            name="play.html",
+            mimeType="text/html",
+            buffer=b"<title>Test</title><p>Playable</p>",
+        ),
+    )
+    page.select_option("#upload [name=state]", "published")
+    page.click("#upload button")
+    page.wait_for_selector("a[href^='/player/']")
+    for route in [
+        "/admin/site",
+        "/admin",
+        "/club",
+        "/forum",
+        "/auth",
+        "/activity",
+        "/?design=classic",
+    ]:
+        page.set_viewport_size(dict(width=380, height=800))
+        assert page.goto(base + route).status == 200
+        print(route, page.evaluate("document.documentElement.scrollWidth"))
+    print("admin publication OK")
     b.close()
 http.shutdown()

@@ -234,9 +234,12 @@ def page(title, body, **ctx):
         """<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href="/style.css"><title>{{heading}}</title>
 <style>#wrap{width:920px;background:white;overflow-wrap:anywhere}main{padding:12px} input,textarea,select,button{max-width:100%;box-sizing:border-box;margin:3px;padding:5px}textarea{display:block;width:96%;height:75px}button{cursor:pointer;font-weight:bold;color:navy;background:silver;border:3px outset white}article,details{padding:8px;margin:7px 0;border:2px ridge silver;background:#ffffdf}summary{cursor:pointer;color:navy}pre{white-space:pre-wrap}img{max-width:100%}form{margin:5px 0}</style>
 <div id=wrap><div class=win>▣ IgriOnlain.exe <span>56k</span></div><div class=menu><a href="/">Главная</a> | <a href="/forum">Форум</a> | <a href="/auth">{{g.user.name or 'Войти'}}</a> {% if g.mod or g.user.role=='Developer' %}| <a href="/admin">Админка</a>{% endif %}</div><main><h1>{{heading}}</h1>"""
-        + body.replace(
-            "<form method=post>",
-            '<form method=post enctype="multipart/form-data"><input type=hidden name=csrf value="{{g.csrf}}">',
+        + re.sub(
+            r"<form method=post([^>]*)>",
+            lambda m: "<form method=post"
+            + m[1]
+            + ' enctype="multipart/form-data"><input type=hidden name=csrf value="{{g.csrf}}">',
+            body,
         )
         + """<p><a href="#">▲ Наверх</a></main></div></html>""",
         heading=title,
