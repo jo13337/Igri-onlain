@@ -19,6 +19,25 @@ class Site(unittest.TestCase):
 
 
 class Basics(Site):
+    def test_public_directory(self):
+        r = self.c.get("/host-info", headers={"Origin": "https://jo13337.github.io"})
+        self.assertEqual(r.headers["Access-Control-Allow-Origin"], "*")
+        self.assertNotIn("Set-Cookie", r.headers)
+        self.assertEqual(set(r.json), {"service", "protocol", "games", "topics"})
+        self.assertNotIn("Access-Control-Allow-Origin", self.c.get("/auth").headers)
+
+    def test_tunnel(self):
+        url = "https://example.trycloudflare.com"
+        r = self.c.get("/auth", base_url=url)
+        self.assertIn("Secure", r.headers["Set-Cookie"])
+        self.assertEqual(self.c.get("/admin", base_url=url).status_code, 403)
+        self.assertEqual(
+            self.c.post(
+                "/auth", base_url=url, headers={"Origin": "https://bad.example"}
+            ).status_code,
+            403,
+        )
+
     def test_museum(self):
         self.assertIn("classic.css", self.c.get("/?design=classic").text)
         self.assertNotIn("Домашняя страничка,", self.c.get("/classic.css").text)

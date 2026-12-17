@@ -110,6 +110,7 @@ def desk():
 <p>Сервер работает • Пользователи {{counts.users}} • Темы {{counts.topics}} • Игры {{counts.games}} • Версии {{counts.releases}}
 <p>Запуски {{stats[0] or 0}} • Скачивания {{stats[1] or 0}}
 <form method=post><button name=op value=backup onclick="return confirm('Создать приватную копию на сервере?')">Создать резервную копию</button></form>
+<p><a href="https://jo13337.github.io/Igri-onlain/servers.html?go=forum">Общий форум на GitHub Pages</a></p>
 <h2>Меню и оформление</h2><form method=post>Пункты по одному на строку, например Клуб|/club, Игры|#games, Топ|#top10 или Случайная игра|@random.
 <p><label><input type=checkbox name=replace_menu {% if replace_menu %}checked{% endif %}>Заменить встроенное меню на главной</label>
 <p>Скрыть из списка разделов и закрыть создание новых тем (старые темы остаются доступны)

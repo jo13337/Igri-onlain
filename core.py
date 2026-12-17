@@ -127,9 +127,29 @@ def before():
     g.user = None
     g.admin = g.mod = False
     g.csrf = ""
+    g.public = request.host.partition(":")[0].lower().endswith(
+        ".trycloudflare.com"
+    ) or bool(request.headers.get("CF-Ray"))
+    g.client_ip = request.remote_addr
+    if g.public:
+        import ipaddress
+
+        try:
+            g.client_ip = str(
+                ipaddress.ip_address(request.headers.get("CF-Connecting-IP", ""))
+            )
+        except ValueError:
+            pass
+        if request.path.startswith("/admin"):
+            abort(403, "Управдом работает на домашнем компьютере.")
+        if (
+            request.method == "POST"
+            and request.headers.get("Origin") != "https://" + request.host
+        ):
+            abort(403)
     if request.method == "POST" and request.headers.get("Origin") == "null":
         abort(403)
-    if request.endpoint in ("asset", "build", "picture", "health", "ads"):
+    if request.endpoint in ("asset", "build", "picture", "health", "ads", "host_info"):
         return
     now = int(time.time())
     g.token = hashlib.sha256(request.cookies.get("sid", "").encode()).hexdigest()
@@ -137,12 +157,12 @@ def before():
         run("delete from hits where stamp<?", now - 60)
         if one(
             "select count(*) from hits where ip=?",
-            str(request.remote_addr) + "|" + str(request.endpoint),
+            str(g.client_ip) + "|" + str(request.endpoint),
         )[0] >= (10 if request.path == "/auth" else 40):
             abort(429)
         run(
             "insert into hits values(?,?)",
-            str(request.remote_addr) + "|" + str(request.endpoint),
+            str(g.client_ip) + "|" + str(request.endpoint),
             now,
         )
         g.db.commit()
@@ -152,7 +172,11 @@ def before():
     if r:
         g.csrf = r["csrf"]
         g.user = one("select * from users where id=?", r["user"])
-        if g.user and g.user["role"] == "Banned":
+        if g.user and (
+            g.user["role"] == "Banned"
+            or g.public
+            and g.user["role"] in ("Admin", "Owner", "Developer")
+        ):
             abort(403)
         if now - r["seen"] > 60:
             run("update sessions set seen=? where token=?", now, g.token)
@@ -184,7 +208,7 @@ def finish(res):
             max_age=g.age,
             httponly=True,
             samesite="Lax",
-            secure=os.getenv("HTTPS") == "1",
+            secure=g.get("public", False) or os.getenv("HTTPS") == "1",
         )
     res.headers.update(
         {
@@ -267,6 +291,22 @@ def error(e):
 @app.errorhandler(500)
 def crash(e):
     return error(e)
+
+
+@app.get("/host-info")
+def host_info():
+    return (
+        dict(
+            service="IgriOnlain",
+            protocol=1,
+            games=one(
+                "select count(*) from games where state='published' and exists(select 1 from releases where game=games.id and state='published')"
+            )[0],
+            topics=one("select count(*) from topics where not archived")[0],
+        ),
+        200,
+        {"Access-Control-Allow-Origin": "*"},
+    )
 
 
 @app.get("/health")
@@ -377,6 +417,7 @@ def auth():
                     not u
                     or not check_password_hash(u["pw"], pw)
                     or u["role"] == "Banned"
+                    or (g.public and u["role"] in ("Admin", "Owner", "Developer"))
                     or one(
                         "select 1 from suspensions where user=? and until>?",
                         u["id"],
