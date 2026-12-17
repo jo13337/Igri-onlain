@@ -26,6 +26,8 @@ def image(key, old="", upload=None):
                 abort(413)
             im.thumbnail((1200, 900))
             key = uid() + ".png"
+            reserve(im.width * im.height * 5 + 2048)
+            g.created.append(data / key)
             im.convert("RGBA").save(data / key)
             return "/pic/" + key
     except (OSError, ValueError, Image.DecompressionBombError):
@@ -68,14 +70,17 @@ def store(vid):
     filename = safe(f.filename)
     if "/" in filename:
         abort(400)
+    reserve(request.content_length or 67108864)
     d = data / vid
     d.mkdir()
+    g.created.append(d)
     src = d / "source"
     f.save(src)
     entry = ""
     web = d / "web"
     try:
         if filename.lower().endswith(".html"):
+            reserve(src.stat().st_size)
             web.mkdir()
             entry = filename
             shutil.copyfile(src, web / entry)
@@ -84,6 +89,7 @@ def store(vid):
                 files = z.infolist()
                 if len(files) > 2000 or sum(i.file_size for i in files) > 200 * 1024**2:
                     abort(413)
+                reserve(sum(i.file_size for i in files))
                 for i in files:
                     dest = web / safe(i.filename.rstrip("/"))
                     if i.is_dir():

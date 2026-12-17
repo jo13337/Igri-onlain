@@ -2,6 +2,26 @@ from test_site import Site, s
 
 
 class Catalog(Site):
+    def test_concurrent_launches(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from core import connect
+
+        db = connect()
+        self.addCleanup(db.close)
+        vid, count = db.execute(
+            "select id,plays from releases where entry!='' limit 1"
+        ).fetchone()
+
+        def hit(_):
+            return s.app.test_client().get("/play/" + vid).status_code
+
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            self.assertEqual(list(pool.map(hit, range(15))), [302] * 15)
+        self.assertEqual(
+            db.execute("select plays from releases where id=?", (vid,)).fetchone()[0],
+            count + 15,
+        )
+
     def test_catalog(self):
         import json, hashlib
 

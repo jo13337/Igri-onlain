@@ -34,6 +34,19 @@ class Editor(t.Site):
             released="2026-12-01",
             labels=["LATEST", "STABLE", "RETRO"],
         )
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, DATA_MIB="0"):
+            self.assertEqual(
+                self.post(
+                    "/admin",
+                    **args,
+                    name="too large",
+                    file=(io.BytesIO(b"x"), "index.html")
+                ).status_code,
+                413,
+            )
         for title in ["Build 1", "v2"]:
             self.assertEqual(
                 self.post(

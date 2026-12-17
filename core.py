@@ -21,7 +21,7 @@ data.mkdir(parents=True, exist_ok=True)
 if (root / ".env").exists():
     for line in (root / ".env").read_text("utf-8-sig").splitlines():
         k, _, v = line.partition("=")
-        if k in ("HOST", "PORT", "HTTPS", "KEEP"):
+        if k in ("HOST", "PORT", "HTTPS", "KEEP", "DATA_MIB", "RESERVE_MIB"):
             os.environ.setdefault(k, v.strip())
 app = Flask(__name__, static_folder=None)
 app.config.update(MAX_CONTENT_LENGTH=64 * 1024**2, MAX_FORM_PARTS=80)
@@ -102,6 +102,25 @@ def login(user=None, days=1):
     )
 
 
+from threading import Lock
+
+upload_lock = Lock()
+
+
+def reserve(size):
+    if not hasattr(g, "created"):
+        if not upload_lock.acquire(timeout=5):
+            abort(503, "Диск занят другой загрузкой.")
+        g.created = []
+    used = sum(p.stat().st_size for p in data.rglob("*") if p.is_file())
+    if (
+        used + size > int(os.getenv("DATA_MIB", "10240")) * 1048576
+        or shutil.disk_usage(data).free - size
+        < int(os.getenv("RESERVE_MIB", "512")) * 1048576
+    ):
+        abort(413, "Дискета заполнена. Проверь лимит и свободное место.")
+
+
 @app.before_request
 def before():
     g.db = connect()
@@ -155,6 +174,7 @@ def finish(res):
     if g.get("db"):
         if res.status_code < 400:
             g.db.commit()
+            g.saved = True
         else:
             g.db.rollback()
     if g.get("cookie") and res.status_code < 400:
@@ -179,6 +199,19 @@ def finish(res):
 
 @app.teardown_request
 def close(e):
+    if hasattr(g, "created"):
+        try:
+            if not g.get("saved"):
+                for path in g.created:
+                    if path.parent != data:
+                        continue
+                    if path.is_dir():
+                        shutil.rmtree(path, ignore_errors=True)
+                    else:
+                        path.unlink(missing_ok=True)
+        finally:
+            del g.created
+            upload_lock.release()
     if g.get("db"):
         g.db.close()
 

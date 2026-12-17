@@ -78,6 +78,12 @@ def backup(kind="manual"):
         now = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         target = copies / (kind + "-" + now)
         stage = copies / (".partial-" + now)
+        required = sum(p.stat().st_size for p in data.rglob("*") if p.is_file())
+        if (
+            shutil.disk_usage(data).free - required
+            < int(config("RESERVE_MIB", "512")) * 1048576
+        ):
+            raise RuntimeError("Insufficient disk space for backup")
         stage.mkdir(parents=True)
         src = sqlite3.connect(data / "site.sqlite", timeout=20)
         dest = sqlite3.connect(stage / "site.sqlite")
