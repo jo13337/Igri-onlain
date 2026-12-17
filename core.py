@@ -343,4 +343,8 @@ def stats():
         online=one("select count(*) from sessions where seen>?", time.time() - 300)[0],
         visits=setting("visits", "0"),
         announcement=setting("announcement"),
+        title=setting("title"),
+        welcome=setting("welcome"),
+        news=setting("news"),
+        slogans=setting("slogans").splitlines(),
     )

@@ -87,6 +87,7 @@ const MENU = [
   { text: "Топ 10", href: "#top10" },
   { text: "Случайная игра!", href: "#", action: "random" },
   { text: "Форум", href: "/forum" }, { text: "Кабинет", href: "/auth" },
+  { text: "Клуб и поиск", href: "/club" },
   { text: "Контакты", href: "https://github.com/jo13337/Igri-onlain/issues" }
 ];
 

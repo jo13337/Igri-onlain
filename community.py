@@ -29,6 +29,19 @@ statuses = [
 ]
 
 
+def board_sections():
+    return list(
+        dict.fromkeys(
+            sections
+            + [
+                line.strip()
+                for line in setting("sections").splitlines()
+                if line.strip()
+            ]
+        )
+    )
+
+
 def norm(text):
     text = (
         unicodedata.normalize("NFKC", text)
@@ -123,6 +136,7 @@ def listing(gid):
 
 @app.route("/forum", methods=["POST", "GET"])
 def forum():
+    sections = board_sections()
     gid = request.values.get("game", "")
     vid = request.values.get("v", "")
     section = request.values.get("section", "")
@@ -205,6 +219,7 @@ draft = """{% if g.user %}<script>const box=document.querySelector('#draft'),key
 
 @app.route("/topic/<int:tid>", methods=["GET", "POST"])
 def thread(tid):
+    sections = board_sections()
     t = need("select * from topics where id=?", tid)
     if t["archived"] and not g.mod:
         abort(404)
@@ -289,7 +304,7 @@ def thread(tid):
         """
 {{t.section}} • {{game.title}} {{version.name}} <b>{{t.status}}</b> {% if t.fix %}<a href="/game/{{t.game}}?v={{t.fix}}">Исправлено здесь</a>{% endif %}
 {% if t.screen %}<p><img src="{{t.screen}}">{% endif %}
-{% if g.mod %}<details><summary>Модерация</summary><form method=post><input name=title value="{{t.title}}"><select name=section>{% for x in sections %}<option {% if t.section==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select>
+{% if g.mod %}<details><summary>Модерация</summary><details><summary>История правок</summary>{% for h in edits %}<article>№{{h.post}} • {{h.stamp}} • редактор {{h.name}}<pre>{{h.body}}</pre></article>{% endfor %}</details><form method=post><input name=title value="{{t.title}}"><select name=section>{% for x in sections %}<option {% if t.section==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select>
 {% for k in ['pin','locked','archived'] %}<label><input type=checkbox name={{k}} {% if t[k] %}checked{% endif %}>{{k}}</label>{% endfor %}
 {% if t.status %}<select name=status>{% for x in statuses %}<option {% if t.status==x %}selected{% endif %}>{{x}}</option>{% endfor %}</select>Исправлено в <select name=fix><option value="">—</option>{% for x in vs %}<option value="{{x.id}}" {% if t.fix==x.id %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select>{% endif %}<button name=action value=manage>Применить</button></form></details>{% endif %}
 {% for p in posts %}<article><a href="/user/{{p.author}}">{{p.name}}</a> • {{p.stamp}} {{'Удалено' if p.deleted else ''}} ★{{p.likes}}<pre>{{p.body}}</pre>
@@ -303,6 +318,14 @@ def thread(tid):
         game=one("select * from games where id=?", t["game"]),
         version=one("select * from releases where id=?", t["version"]),
         sections=sections,
+        edits=(
+            run(
+                "select h.*,name from history h join users u on u.id=h.actor join posts p on p.id=h.post where p.topic=? order by h.rowid desc",
+                tid,
+            )
+            if g.mod
+            else []
+        ),
         statuses=statuses,
         vs=listing(t["game"]),
         posts=run(

@@ -8,6 +8,7 @@ class Forum(t.Site):
         self.post("/auth", action="register", name=name, pw=t.s.uid())
         self.token()
         self.assertEqual(self.c.get("/forum").status_code, 200)
+        self.assertIn("Шахматы", self.c.get("/club?q=шахматы").text)
         db = connect()
         self.addCleanup(db.close)
         v = db.execute("select * from releases limit 1").fetchone()

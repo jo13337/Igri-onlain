@@ -393,6 +393,10 @@ document.querySelectorAll(".ad[data-slot]").forEach(function (box) {
       $("fakeip").textContent = "Сервер жив!";
       $("notice").textContent = stats.announcement;
       $("notice").hidden = !stats.announcement;
+      if (stats.title) document.title = stats.title;
+      if (stats.welcome) $("welcome-text").textContent = stats.welcome;
+      if (stats.news) $("news-list").textContent = stats.news;
+      if (stats.slogans.length) $("slogan").textContent = stats.slogans[rnd(stats.slogans.length)];
     }).catch(function () { $("fakeip").textContent = "Нет связи"; });
   }
   refreshStats();

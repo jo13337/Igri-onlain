@@ -252,6 +252,11 @@ def admin():
                 "words",
                 "exceptions",
                 "announcement",
+                "title",
+                "welcome",
+                "news",
+                "slogans",
+                "sections",
             ]:
                 run(
                     "insert or replace into settings values(?,?)",
@@ -300,7 +305,7 @@ def admin():
 {% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
 <details><summary>Настройки и словарь (одно слово на строку)</summary><form method=post>
 {% for key,title in [('closed','Отключить регистрацию'),('maintenance','Ремонт'),('forumoff','Выключить форум')] %}<label><input type=checkbox name={{key}} {% if setting(key) %}checked{% endif %}>{{title}}</label>{% endfor %}
-{% for k in ['announcement','words','exceptions'] %}{{k}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
+{% for k in ['title','announcement','welcome','news','slogans','sections','words','exceptions'] %}{{k}}<textarea name="{{k}}">{{setting(k)}}</textarea>{% endfor %}<button name=action value=settings>Применить</button></form></details>
 {% if g.user.role=='Owner' %}<details><summary>Назначение ролей</summary><form method=post><input name=name placeholder=Ник required><select name=role>{% for r in ['User','Moderator','Admin','Developer','Banned'] %}<option>{{r}}</option>{% endfor %}</select><button name=action value=role onclick="return confirm('Сменить права?')">Назначить</button></form></details>{% endif %}
 <details><summary>Добавить или изменить метку по имени</summary><form method=post><input required name=name><input type=color name=color><input name=info placeholder=Описание><label><input name=hidden type=checkbox>Скрыть</label><button name=action value=label>Записать</button></form></details>
 <a href=/admin>+ Новая игра</a>{% endif %}
