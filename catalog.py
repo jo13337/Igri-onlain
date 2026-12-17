@@ -85,7 +85,7 @@ def versions(game):
 def catalog():
     rows = []
     for game in run(
-        "select * from games where state='published' order by position,rowid"
+        "select * from games where state='published' order by id in (select game from featured) desc,position,rowid"
     ):
         vs = versions(game)
         if not vs:

@@ -310,6 +310,11 @@ def auth():
                     not u
                     or not check_password_hash(u["pw"], pw)
                     or u["role"] == "Banned"
+                    or one(
+                        "select 1 from suspensions where user=? and until>?",
+                        u["id"],
+                        time.time(),
+                    )
                 ):
                     abort(403, "Неверный вход")
                 user = u["id"]
@@ -343,6 +348,14 @@ def stats():
         online=one("select count(*) from sessions where seen>?", time.time() - 300)[0],
         visits=setting("visits", "0"),
         announcement=setting("announcement"),
+        links=json.loads(setting("links", "[]")),
+        banner=setting("banner"),
+        bulletins=[
+            dict(x)
+            for x in run(
+                "select body,stamp from bulletin where not hidden order by id desc limit 10"
+            )
+        ],
         title=setting("title"),
         welcome=setting("welcome"),
         news=setting("news"),

@@ -393,9 +393,24 @@ document.querySelectorAll(".ad[data-slot]").forEach(function (box) {
       $("fakeip").textContent = "Сервер жив!";
       $("notice").textContent = stats.announcement;
       $("notice").hidden = !stats.announcement;
+      document.querySelectorAll(".server-item").forEach(function (n) { n.remove(); });
+      stats.links.forEach(function (item) {
+        var a = el("a", "server-item", " | " + item[0]);
+        a.href = item[1];
+        $("menu").appendChild(a);
+      });
+      if (stats.banner) {
+        var banner = el("img", "server-item");
+        banner.style.maxWidth = "100%";
+        banner.src = stats.banner;
+        $("menu").after(banner);
+      }
       if (stats.title) document.title = stats.title;
       if (stats.welcome) $("welcome-text").textContent = stats.welcome;
       if (stats.news) $("news-list").textContent = stats.news;
+      stats.bulletins.slice().reverse().forEach(function (entry) {
+        $("news-list").prepend(el("div", "server-item", entry.stamp.slice(0,10) + " — " + entry.body));
+      });
       if (stats.slogans.length) $("slogan").textContent = stats.slogans[rnd(stats.slogans.length)];
     }).catch(function () { $("fakeip").textContent = "Нет связи"; });
   }

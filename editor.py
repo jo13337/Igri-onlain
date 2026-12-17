@@ -46,7 +46,11 @@ def safe(path):
         if (
             not re.fullmatch(r"[\w .@+-]+", part)
             or part.endswith((".", " "))
-            or Path(part).is_reserved()
+            or (
+                os.path.isreserved(part)
+                if hasattr(os.path, "isreserved")
+                else Path(part).is_reserved()
+            )
         ):
             abort(400, "Опасный путь в архиве")
     return path
@@ -300,7 +304,7 @@ def admin():
         "Управдом",
         """
 {% if g.mod %}<a href=/forum>Модерация на форуме</a>{% endif %}
-{% if g.admin %}Свободно {{space}} МБ
+{% if g.admin %}<a href="/admin/site">Меню, новости, статистика, блокировки и копии</a> • Свободно {{space}} МБ
 <details><summary>Website v0.3.0 • {{revision}} • Запуск {{started}}</summary><pre>{{changes}}
 {{tags}}</pre></details>
 {% if custom %}<details><summary>Переименовать / удалить свою метку</summary><form method=post><select name=old>{% for l in custom %}<option>{{l}}</option>{% endfor %}</select><input name=name placeholder="Пусто = удалить"><button name=action value=relabel onclick="return confirm('Изменить во всех версиях?')">Применить</button></form></details>{% endif %}
