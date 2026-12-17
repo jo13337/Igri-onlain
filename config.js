@@ -87,7 +87,7 @@ const MENU = [
   { text: "Топ 10", href: "#top10" },
   { text: "Случайная игра!", href: "#", action: "random" },
   { text: "Форум", href: "#" },
-  { text: "Контакты", href: "#" }
+  { text: "Контакты", href: "https://github.com/jo13337/Igri-onlain/issues" }
 ];
 
 const NEWS = [

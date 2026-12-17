@@ -77,6 +77,8 @@ $("turbo").onclick = function () {
   $("support").textContent = tips[step++ % tips.length];
 };
 function play(g) {
+  if (!g) return;
+  if (g.detailsOnly) { location.href = g.details; return; }
   savePref("lastGame", g.id);
   lastPlayed(g);
   plays[g.id] = (plays[g.id] || 0) + 1;
@@ -182,6 +184,12 @@ function card(g, small) {
     save("io_favs", favs);
     renderAll();
   };
+  if (g.details) {
+    var details = el("a", "fav", "Версии и отзывы");
+    details.href = g.details;
+    btns.appendChild(details);
+    if (g.detailsOnly) pb.textContent = "Открыть";
+  }
   btns.appendChild(pb);
   btns.appendChild(fb);
   if (BUTTONS.cardNewWindow !== false) {
@@ -356,7 +364,7 @@ function fakeAd() {
   d.style.background = "linear-gradient(" + c[0] + "," + c[1] + ")";
   d.appendChild(el("div", "t1", t[0]));
   d.appendChild(el("div", "t2", t[1]));
-  d.onclick = function () { alert("Это заглушка! Положи свою картинку в ads/ и впиши её в config.js"); };
+  d.onclick = function (event) { event.preventDefault(); playRandom(); };
   return d;
 }
 document.querySelectorAll(".ad[data-slot]").forEach(function (box) {
