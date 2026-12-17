@@ -356,7 +356,9 @@ function renderAll() { renderCats(); renderList(); renderGotd(); renderTop(); re
 $("search").oninput = function () { state.q = this.value; state.page = 1; renderList(); };
 $("sort").onchange = function () { state.sort = this.value; savePref("sort", state.sort); state.page = 1; renderList(); };
 function goHome() { state.onlyNew = false; state.cat = "Все"; state.q = ""; $("search").value = ""; state.page = 1; renderAll(); }
-MENU.forEach(function (m, i) {
+function renderMenu(items) {
+$("menu").replaceChildren();
+items.forEach(function (m, i) {
   if (i) $("menu").appendChild(document.createTextNode(" | "));
   var a = el("a", "", m.text);
   a.href = m.href || "#";
@@ -364,6 +366,8 @@ MENU.forEach(function (m, i) {
   else if (m.go) a.onclick = goHome;
   $("menu").appendChild(a);
 });
+}
+renderMenu(MENU);
 $("btn-new").onclick = function () { state.onlyNew = !state.onlyNew; state.page = 1; renderList(); };
 $("btn-view").onclick = function () { state.view = state.view === "grid" ? "list" : "grid"; savePref("view", state.view); renderList(); };
 $("btn-reset").onclick = function () {
@@ -422,11 +426,11 @@ document.querySelectorAll(".ad[data-slot]").forEach(function (box) {
       $("notice").textContent = stats.announcement;
       $("notice").hidden = !stats.announcement;
       document.querySelectorAll(".server-item").forEach(function (n) { n.remove(); });
-      stats.links.forEach(function (item) {
-        var a = el("a", "server-item", " | " + item[0]);
-        a.href = item[1];
-        $("menu").appendChild(a);
+      var customMenu = stats.links.map(function (item) {
+        return {text:item[0],href:item[1]==="@random"?"#":item[1],
+          action:item[1]==="@random"?"random":"",go:item[1]==="#games"?"all":""};
       });
+      renderMenu(stats.replace_menu ? customMenu : MENU.concat(customMenu));
       if (stats.banner) {
         var banner = el("img", "server-item");
         banner.style.maxWidth = "100%";

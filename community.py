@@ -35,7 +35,8 @@ def board_sections():
         parts = [part.strip() for part in line.split("/") if part.strip()]
         for depth in range(1, len(parts) + 1):
             names["/".join(parts[:depth])] = None
-    return list(names)
+    hidden = set(json.loads(setting("hidden_boards", "[]")))
+    return [name for name in names if name.split("/")[0] not in hidden]
 
 
 def norm(text):

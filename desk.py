@@ -15,6 +15,8 @@ def suspended(user):
 
 @app.route("/admin/site", methods=["GET", "POST"])
 def desk():
+    from community import sections
+
     if not g.admin:
         abort(403)
     if request.method == "POST":
@@ -34,13 +36,21 @@ def desk():
                     not label.strip()
                     or "\\" in url
                     or not (
-                        (url.startswith("/") and not url.startswith("//"))
+                        url in ("#games", "#top10", "@random")
+                        or (url.startswith("/") and not url.startswith("//"))
                         or (url.startswith("https://") and parsed.hostname)
                     )
                 ):
                     abort(400, "Нужен путь /... или https://")
                 links.append([label.strip(), url])
+            if not links and "replace_menu" in request.form:
+                abort(400, "Добавь хотя бы один пункт меню")
+            hidden = set(request.form.getlist("hidden_board"))
+            if not hidden.issubset(sections) or len(hidden) == len(sections):
+                abort(400, "Оставь хотя бы один раздел")
             for k, v in [
+                ("replace_menu", "1" if "replace_menu" in request.form else ""),
+                ("hidden_boards", json.dumps(sorted(hidden))),
                 ("links", json.dumps(links)),
                 (
                     "banner",
@@ -100,7 +110,10 @@ def desk():
 <p>Сервер работает • Пользователи {{counts.users}} • Темы {{counts.topics}} • Игры {{counts.games}} • Версии {{counts.releases}}
 <p>Запуски {{stats[0] or 0}} • Скачивания {{stats[1] or 0}}
 <form method=post><button name=op value=backup onclick="return confirm('Создать приватную копию на сервере?')">Создать резервную копию</button></form>
-<h2>Меню и оформление</h2><form method=post>Дополнительные пункты по одному на строку, например Клуб|/club
+<h2>Меню и оформление</h2><form method=post>Пункты по одному на строку, например Клуб|/club, Игры|#games, Топ|#top10 или Случайная игра|@random.
+<p><label><input type=checkbox name=replace_menu {% if replace_menu %}checked{% endif %}>Заменить встроенное меню на главной</label>
+<p>Скрыть из списка разделов и закрыть создание новых тем (старые темы остаются доступны)
+{% for section in boards %}<label><input type=checkbox name=hidden_board value="{{section}}" {% if section in hidden %}checked{% endif %}>{{section}}</label>{% endfor %}
 <textarea name=links>{{links}}</textarea>Баннер <input type=file name=banner accept="image/png,image/jpeg,image/webp"><label><input type=checkbox name=remove>Убрать</label>
 <p>В начало каталога {% for x in games %}<label><input type=checkbox name=pick value="{{x.id}}" {% if x.chosen %}checked{% endif %}>{{x.title}}</label>{% endfor %}
 <button name=op value=layout>Записать</button></form>
@@ -108,6 +121,9 @@ def desk():
 {% for n in news %}<article>{{n.stamp}} • {{n.body}}<form method=post><input type=hidden name=item value={{n.id}}><button name=op value=toggle>{{'Вернуть' if n.hidden else 'Скрыть'}}</button></form></article>{% endfor %}
 <h2>Временная блокировка входа</h2><form method=post><input required name=name placeholder=Ник><select name=hours><option value=1>Час</option><option value=24>Сутки</option><option value=168>Неделя</option><option value=0>Снять ограничения</option></select><button name=op value=ban onclick="return confirm('Изменить доступ?')">Применить</button></form>
 {% if logs %}<details><summary>Последние ошибки</summary><pre>{{logs}}</pre></details>{% endif %}""",
+        replace_menu=setting("replace_menu"),
+        boards=sections,
+        hidden=json.loads(setting("hidden_boards", "[]")),
         logs=logs,
         links="\n".join("|".join(pair) for pair in json.loads(setting("links", "[]"))),
         news=run("select * from bulletin order by id desc"),

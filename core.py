@@ -405,6 +405,7 @@ def stats():
         announcement=setting("announcement"),
         links=json.loads(setting("links", "[]")),
         banner=setting("banner"),
+        replace_menu=bool(setting("replace_menu")),
         bulletins=[
             dict(x)
             for x in run(

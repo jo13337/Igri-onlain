@@ -27,6 +27,26 @@ class Desk(t.Site):
         )
         self.assertEqual(self.c.get("/stats").json["bulletins"][0]["body"], "Hello")
         self.assertEqual(self.c.get("/stats").json["links"][0][1], "/club")
+        try:
+            self.assertEqual(
+                self.post(
+                    "/admin/site",
+                    op="layout",
+                    links="Удача|@random",
+                    replace_menu="1",
+                    hidden_board="Мемы",
+                ).status_code,
+                302,
+            )
+            self.assertTrue(self.c.get("/stats").json["replace_menu"])
+            self.assertEqual(
+                self.post(
+                    "/forum", section="Мемы", title="Hidden", body="test"
+                ).status_code,
+                403,
+            )
+        finally:
+            self.post("/admin/site", op="layout", links="")
         guest = t.s.app.test_client()
         import re
 
