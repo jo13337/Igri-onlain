@@ -64,7 +64,21 @@ function getGame(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id ==
 
 /* ---------- плеер ---------- */
 var currentFile = "", currentGame = null;
+function lastPlayed(g) {
+  if (!g) return;
+  $("again").hidden = false;
+  $("again").textContent = "► Запустить ещё раз: " + g.title;
+  $("again").onclick = function () { play(g); };
+}
+lastPlayed(getGame(prefs.lastGame));
+var tips = ["Разогнали мышку до 120 км/ч.", "Лишние пиксели удалены.", "Скачано 2 кг оперативной памяти.", "Дальше только с горки."];
+var step = 0;
+$("turbo").onclick = function () {
+  $("support").textContent = tips[step++ % tips.length];
+};
 function play(g) {
+  savePref("lastGame", g.id);
+  lastPlayed(g);
   plays[g.id] = (plays[g.id] || 0) + 1;
   save("io_plays", plays);
   currentFile = g.file;
@@ -120,7 +134,11 @@ function card(g, small) {
   var div = el("div", "game");
   var thumb = el("div", "thumb");
   if (g.thumb) thumb.style.backgroundImage = 'url("' + encodeURI(g.thumb).replace(/"/g, "%22") + '")';
-  else thumb.textContent = g.title.charAt(0).toUpperCase();
+  else {
+    var icons = {"Phantom_Fists_3D.html":"🥊", "jojo-chess.html":"♞", "night_guard.html":"🌙", "odyssey9.html":"🪐"};
+    thumb.textContent = icons[g.id] || g.title.charAt(0).toUpperCase();
+    thumb.classList.add("sprite", "color" + g._i % 4);
+  }
   thumb.onclick = function () { play(g); };
   thumb.setAttribute("role", "button");
   thumb.tabIndex = 0;
@@ -301,7 +319,7 @@ function renderAll() { renderCats(); renderList(); renderGotd(); renderTop(); re
 /* ---------- поиск / сортировка ---------- */
 $("search").oninput = function () { state.q = this.value; state.page = 1; renderList(); };
 $("sort").onchange = function () { state.sort = this.value; savePref("sort", state.sort); state.page = 1; renderList(); };
-function goHome() { state.cat = "Все"; state.q = ""; $("search").value = ""; state.page = 1; renderAll(); }
+function goHome() { state.onlyNew = false; state.cat = "Все"; state.q = ""; $("search").value = ""; state.page = 1; renderAll(); }
 MENU.forEach(function (m, i) {
   if (i) $("menu").appendChild(document.createTextNode(" | "));
   var a = el("a", "", m.text);
