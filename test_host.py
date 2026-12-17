@@ -22,6 +22,34 @@ class Backups(unittest.TestCase):
                 host.restore(src)
                 self.assertEqual((d / "avatar").read_text(), "old")
 
+    def test_corruption_and_space(self):
+        from core import data
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            d = base / "data"
+            shutil.copytree(data, d, ignore=shutil.ignore_patterns("*.log*"))
+            with patch.object(host, "data", d), patch.object(
+                host, "copies", base / "backups"
+            ), patch.object(host, "root", base):
+                with patch.object(
+                    host.shutil, "disk_usage", return_value=SimpleNamespace(free=0)
+                ):
+                    with self.assertRaises(RuntimeError):
+                        host.backup()
+                (d / "avatar").write_bytes(b"original")
+                src = host.backup()
+                (src / "avatar").write_bytes(b"broken")
+                with self.assertRaises(ValueError):
+                    host.restore(src)
+                self.assertEqual((d / "avatar").read_bytes(), b"original")
+                (src / "avatar").write_bytes(b"original")
+                (d / "site.sqlite").write_bytes(b"corrupt database")
+                host.restore(src)
+                host.verify(d)
+                self.assertTrue(list(host.copies.glob("quarantine-*")))
+
     def test_failed_update(self):
         with tempfile.TemporaryDirectory() as folder:
             stage = Path(folder)

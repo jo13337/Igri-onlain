@@ -54,7 +54,25 @@ def ping():
         return False
 
 
+def digests(folder):
+    import hashlib
+
+    result = {}
+    for path in folder.rglob("*"):
+        if path.is_symlink() or path.is_junction():
+            raise ValueError("Unexpected link in backup")
+        if path.is_file() and path not in (folder / "manifest.json", folder / "commit"):
+            with path.open("rb") as stream:
+                result[path.relative_to(folder).as_posix()] = hashlib.file_digest(
+                    stream, "sha256"
+                ).hexdigest()
+    return result
+
+
 def verify(folder):
+    manifest = folder / "manifest.json"
+    if manifest.exists() and digests(folder) != json.loads(manifest.read_text("utf8")):
+        raise ValueError("Damaged backup files")
     db = sqlite3.connect((folder / "site.sqlite").as_uri() + "?mode=ro", uri=True)
     try:
         if db.execute("pragma integrity_check").fetchone()[0] != "ok":
@@ -100,6 +118,7 @@ def backup(kind="manual"):
         )
         if (root / ".env").exists():
             shutil.copy2(root / ".env", stage / ".env")
+        (stage / "manifest.json").write_text(json.dumps(digests(stage)), "utf8")
         verify(stage)
         stage.rename(target)
         if kind == "daily":
@@ -122,10 +141,22 @@ def restore(source):
     if source.resolve().parent != copies.resolve() or source.name.startswith("."):
         raise ValueError("Invalid backup path")
     verify(source)
-    backup("before-restore")
+    try:
+        backup("before-restore")
+    except (sqlite3.DatabaseError, ValueError, FileNotFoundError):
+        # Offline only. Preserve even a corrupt database and journal byte for byte.
+        shutil.copytree(data, copies / ("quarantine-" + str(time.time_ns())))
+    size = sum(p.stat().st_size for p in source.rglob("*") if p.is_file())
+    if (
+        shutil.disk_usage(data).free - size
+        < int(config("RESERVE_MIB", "512")) * 1048576
+    ):
+        raise RuntimeError("Insufficient disk space for restore")
     stage = data.with_name("restore-" + str(time.time_ns()))
     shutil.copytree(source, stage)
     verify(stage)
+    (stage / "manifest.json").unlink(missing_ok=True)
+    (stage / "commit").unlink(missing_ok=True)
     old = copies / ("previous-" + str(time.time_ns()))
     data.rename(old)
     try:
@@ -237,7 +268,9 @@ def update():
 
 def interactive():
     options = sorted(
-        p for p in copies.glob("*") if p.is_dir() and not p.name.startswith(".")
+        p
+        for p in copies.glob("*")
+        if p.is_dir() and not p.name.startswith((".", "quarantine-"))
     )
     for i, p in enumerate(options):
         print(i, p.name)
