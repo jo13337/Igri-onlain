@@ -313,6 +313,18 @@ def ads(name):
 
 
 def account(name, pw, role="User"):
+    from names import reserved, skeleton
+
+    if role == "User" and (
+        reserved(name, setting("reserved_names"))
+        or any(
+            skeleton(name) == skeleton(row[0])
+            for row in run(
+                "select name from users where role in ('Owner','Admin','Moderator')"
+            )
+        )
+    ):
+        abort(400, "Служебный ник занят вахтёром. Выбери другой!")
     if not re.fullmatch(r"[\w-]{2,32}", name) or not 10 <= len(pw) <= 200:
         abort(400, "Ник 2–32 знака, пароль 10–200.")
     try:
