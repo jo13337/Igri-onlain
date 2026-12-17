@@ -1,17 +1,8 @@
 # IgriOnlain • Игры онлайн
 
-**[▶ Играть на GitHub Pages](https://jo13337.github.io/Igri-onlain/)** · [Общий форум](https://jo13337.github.io/Igri-onlain/servers.html) · [Скачать сервер для Windows](https://github.com/jo13337/Igri-onlain/releases/latest) · [Сообщить об ошибке](https://github.com/jo13337/Igri-onlain/issues)
+**[▶ Играть](https://jo13337.github.io/Igri-onlain/)** · [Общий форум](https://jo13337.github.io/Igri-onlain/servers.html) · [Скачать сервер для Windows](https://github.com/jo13337/Igri-onlain/releases/latest) · [Сообщить об ошибке](https://github.com/jo13337/Igri-onlain/issues)
 
-Четыре браузерные игры, мигающие надписи и техподдержка, которая разгоняет мышку до 120 км/ч.
-
-| Игра | Что делать |
-| --- | --- |
-| [Фантомные Руки 3Д](https://jo13337.github.io/Igri-onlain/games/Phantom_Fists_3D.html) | Выбрать стенд и выстоять на арене |
-| [Шахматы ДЖО](https://jo13337.github.io/Igri-onlain/games/jojo-chess.html) | Играть вдвоём или с компьютером |
-| [Война](https://jo13337.github.io/Igri-onlain/games/night_guard.html) | Оборонять базу ночью |
-| [Одесса 9](https://jo13337.github.io/Igri-onlain/games/odyssey9.html) | Разобраться, что попало на запись OdysseyCam |
-
-Для игр на GitHub Pages достаточно браузера с JavaScript и WebGL. Некоторые библиотеки и шрифты загружаются из интернета. Игры открываются прямо на GitHub Pages. В разделе «Форум» можно читать свежие темы. Для входа, публикации и доступа к сборкам нажмите «Полный форум» или «Кабинет». Откроется общий Python-сервер. Если он выключен, зеркала могут показывать подписанную копию. Адрес временного туннеля может измениться. Открывайте форум через GitHub Pages.
+Браузерные игры, мигающие надписи и техподдержка, которая разгоняет мышку до 120 км/ч.
 
 ## Помочь общему форуму
 
