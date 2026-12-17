@@ -330,7 +330,7 @@ def admin():
 <select name=state>{% for state in ['draft','published','archive','deleted'] %}<option {% if game.state==state %}selected{% endif %}>{{state}}</option>{% endfor %}</select><button name=action value=game onclick="return confirm('Сохранить игру?')">Сохранить игру</button></form>{% endif %}
 {% if game %}<a href="?game={{game.id}}">+ Новая версия</a>
 {% for x in vs %}<article>{{x.name}} {{x.state}} {{x.labels}} • запусков {{x.plays}}, скачано {{x.downloads}}
-<a href="?game={{game.id}}&edit={{x.id}}">Изменить / откатить</a> | <a href="?game={{game.id}}&edit={{x.id}}&copy=1">Копировать настройки</a> {% if x.entry %}<a target=_blank href="/play/{{x.id}}">Проверить</a>{% endif %}</article>{% endfor %}
+<a href="?game={{game.id}}&edit={{x.id}}">Изменить / откатить</a> | <a href="?game={{game.id}}&edit={{x.id}}&copy=1">Копировать настройки</a> {% if x.entry %}<a target=_blank href="/player/{{x.id}}">Проверить</a>{% endif %}</article>{% endfor %}
 <h2>Запись дискеты</h2><form method=post id=upload><input type=hidden name=gid value="{{game.id}}">
 {% if v and not request.args.copy %}<input type=hidden name=vid value="{{v.id}}">{% else %}
 Файл HTML, ZIP, EXE, APK или 7z <input type=file name=file><input name=entry placeholder="Для веб-ZIP: index.html"> или <input name=url placeholder="https://...">{% endif %}

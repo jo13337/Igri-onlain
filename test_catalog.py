@@ -12,9 +12,16 @@ class Catalog(Site):
             self.assertEqual(
                 self.c.get(row["thumb"], buffered=True).mimetype, "image/jpeg"
             )
-            res = self.c.get(row["file"], follow_redirects=True, buffered=True)
+            self.assertIn('sandbox="allow-scripts', self.c.get(row["file"]).text)
+            res = self.c.get(
+                row["file"].replace("player", "play"),
+                follow_redirects=True,
+                buffered=True,
+            )
             self.assertIn("sandbox", res.headers["Content-Security-Policy"])
             self.assertEqual(
                 res.data,
-                self.c.get(row["file"].replace("play", "download"), buffered=True).data,
+                self.c.get(
+                    row["file"].replace("player", "download"), buffered=True
+                ).data,
             )

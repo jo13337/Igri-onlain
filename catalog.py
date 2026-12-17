@@ -137,7 +137,7 @@ def catalog():
                 cat=game["cat"],
                 desc=game["description"],
                 thumb=game["cover"],
-                file=details if special else "/play/" + v["id"],
+                file=details if special else "/player/" + v["id"],
                 details=details,
                 detailsOnly=special,
                 isNew=",NEW," in v["labels"] or v["filename"] == "jojo-chess.html",
@@ -145,6 +145,32 @@ def catalog():
         )
     return Response(
         "var GAMES=" + json.dumps(rows) + ";", mimetype="application/javascript"
+    )
+
+
+@app.get("/player/<vid>")
+def player(vid):
+    from flask import render_template
+
+    v = need("select * from releases where id=? and entry!=''", vid)
+    game = need("select * from games where id=?", v["game"])
+    visible(game)
+    if v["state"] != "published" and not manager(game):
+        abort(404)
+    if ",BROKEN," in v["labels"] and not request.args.get("ok"):
+        return page(
+            "BROKEN! Серьёзные ошибки", '<a href="?ok=1">Я предупреждён, продолжить</a>'
+        )
+    key = None
+    source = data / vid / "source"
+    if (
+        v["filename"].lower().endswith(".html")
+        and source.stat().st_size < 8000000
+        and b"localStorage" in source.read_bytes()
+    ):
+        key = "io_save_" + str(g.user["id"] if g.user else "guest") + "_" + vid
+    return render_template(
+        "player.html", title=game["title"], key=key, launch="/play/" + vid + "?ok=1"
     )
 
 
@@ -261,17 +287,17 @@ def game_page(gid):
 {% for key in v.labels.split(',') if key in labels %}<b title="{{labels[key].info}}" style="background:{{labels[key].color}};color:white;text-shadow:1px 1px black;padding:3px">{{key}}</b> {% endfor %}
 <article>{{v.description}}<p>Релиз {{v.released}} • Залито {{v.uploaded}}<p>{{v.platform}} • {{v.spec}}
 <p>{% for src in shots if src %}<a href="{{src}}" target=_blank rel=noopener><img width=260 loading=lazy alt="Снимок {{loop.index}}" src="{{src}}"></a>{% endfor %}
-<p>{% if v.entry %}<a href="/play/{{v.id}}" target=player>► ИГРАТЬ ({{v.plays}})</a> | {% endif %}<a href="/download/{{v.id}}">Скачать ({{v.downloads}})</a>
+<p>{% if v.entry %}<a href="/player/{{v.id}}" target=player>► ИГРАТЬ ({{v.plays}})</a> | {% endif %}<a href="/download/{{v.id}}">Скачать ({{v.downloads}})</a>
 {% if v.digest %}{{v.size}} байт • SHA256 {{v.digest}}{% endif %}
 <p><button onclick="navigator.clipboard.writeText(this.dataset.url).then(()=>this.textContent='Скопировано!',()=>prompt('Ссылка',this.dataset.url))" data-url="{{request.base_url}}?v={{v.id}}">Копировать ссылку</button>
 <pre>Изменения: {{v.changes}}
 Баги: {{v.issues}}</pre></article>
-{% if v.entry %}<iframe title="Игра" name=player width="100%" height=480 allowfullscreen sandbox="allow-scripts allow-pointer-lock allow-modals" style="display:none"></iframe><script>document.querySelector('a[target]').onclick=()=>document.querySelector('iframe').style.display='block'</script>{% endif %}
+{% if v.entry %}<iframe title="Игра" name=player width="100%" height=480 allowfullscreen style="display:none"></iframe><script>document.querySelector('a[target]').onclick=()=>document.querySelector('iframe').style.display='block'</script>{% endif %}
 <a href="/forum?game={{game.id}}">Обсуждение игры</a> | <a href="/forum?game={{game.id}}&v={{v.id}}">Форум версии и баги</a>
 <h2>Архив и сравнение</h2>
 {% if vs|length>1 %}<form><input type=hidden name=v value="{{v.id}}">Сравнить {{v.name}} с <select name=other>{% for x in vs if x.id!=v.id %}<option value="{{x.id}}" {% if x.id==request.args.other %}selected{% endif %}>{{x.name}}</option>{% endfor %}</select><button>Сравнить</button></form>{% endif %}
 {% if other %}<article><strong>{{v.name}} → {{other.name}}</strong><pre>{% for line in diff %}<span style="color:{{'green' if line.startswith('+') else 'maroon' if line.startswith('-') else 'black'}}">{{line}}</span>{{newline}}{% endfor %}</pre>Размеры в байтах {{v.size}} → {{other.size}}<p>Известные ошибки {{v.issues or '—'}} → {{other.issues or '—'}}</article>{% endif %}<form><input type=hidden name=v value="{{v.id}}"><select name=tag><option value="">Все метки</option>{% for k in labels %}<option {% if request.args.tag==k %}selected{% endif %}>{{k}}</option>{% endfor %}</select><label><input type=checkbox name=asc {% if request.args.asc %}checked{% endif %}>Сначала старые</label><button>Показать</button></form>
-{% for x in archive %}<article><a href="?v={{x.id}}">{{x.released}} • {{x.name}}</a> {% if x.entry %}<a href="/play/{{x.id}}">Запуск</a>{% endif %} <a href="/download/{{x.id}}">Скачать</a><pre>{{x.changes}}</pre></article>{% endfor %}
+{% for x in archive %}<article><a href="?v={{x.id}}">{{x.released}} • {{x.name}}</a> {% if x.entry %}<a href="/player/{{x.id}}">Запуск</a>{% endif %} <a href="/download/{{x.id}}">Скачать</a><pre>{{x.changes}}</pre></article>{% endfor %}
 <h2>Отзывы</h2>{% if g.user %}<form method=post><button name=fav>★ Добавить / убрать из избранного</button></form><form method=post><input type=number min=1 max=5 name=stars value=5> из 5<textarea name=body></textarea><button>Оставить отзыв</button></form>{% else %}<a href=/auth>Войти для оценки</a>{% endif %}
 {% for r in reviews %}<article>{{r.name}} ★{{r.stars}} {{r.body}}</article>{% endfor %}""",
         game=game,

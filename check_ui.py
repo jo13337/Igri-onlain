@@ -31,6 +31,22 @@ with sync_playwright() as pw:
     for row in page.evaluate("GAMES"):
         page.goto(base + row["file"], wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(700)
-        print(row["title"], page.title(), page.locator("canvas").count())
+        canvas = page.frame_locator("iframe").locator("canvas")
+        canvas.first.wait_for(state="attached", timeout=15000)
+        print(row["title"], page.title(), canvas.count())
+        if row["id"] == "jojo-chess.html":
+            child = page.frames[-1]
+            assert (
+                child.evaluate("()=>{try{return !!parent.document}catch{return false}}")
+                is False
+            )
+            child.evaluate("localStorage.setItem('test-save','42')")
+            page.wait_for_function(
+                "Object.keys(localStorage).some(k=>k.startsWith('io_save_')&&localStorage[k].includes('test-save'))"
+            )
+            page.reload()
+            canvas.first.wait_for(state="attached")
+            assert page.frames[-1].evaluate("localStorage.getItem('test-save')") == "42"
+            print("isolated save OK")
     b.close()
 http.shutdown()
