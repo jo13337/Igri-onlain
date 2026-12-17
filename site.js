@@ -263,7 +263,7 @@ function renderList() {
 function renderCats() {
   var tabs = $("tabs"), side = $("catlist");
   tabs.innerHTML = ""; side.innerHTML = "";
-  var names = ["Все"].concat(CATEGORIES).concat(["Избранное"]);
+  var names = ["Все"].concat(Array.from(new Set(CATEGORIES.concat(GAMES.map(function(g){return g.cat;}))))).concat(["Избранное"]);
   names.forEach(function (name) {
     var count = name === "Все" ? GAMES.length :
       name === "Избранное" ? favs.length :

@@ -24,3 +24,5 @@ class Site(unittest.TestCase):
             self.token()
         self.assertIn(cred["name"], self.c.get("/auth").text)
         self.assertEqual(self.c.get("/data/site.sqlite").status_code, 404)
+import atexit,logging
+atexit.register(logging.shutdown)
