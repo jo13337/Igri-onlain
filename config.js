@@ -88,6 +88,7 @@ const MENU = [
   { text: "Случайная игра!", href: "#", action: "random" },
   { text: "Форум", href: "servers.html" },
   { text: "Сервер и аккаунт", href: "servers.html" },
+  { text: "Админка", href: "servers.html?go=admin" },
   { text: "GitHub", href: "https://github.com/jo13337/Igri-onlain" },
   { text: "Контакты", href: "https://github.com/jo13337/Igri-onlain/issues" }
 ];
@@ -186,3 +187,4 @@ const AD_SLOTS = {
   button1: true, button2: true, button3: true,
   popup: true
 };
+
